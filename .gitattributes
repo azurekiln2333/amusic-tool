@@ -1,3 +1,29 @@
+# ===== 换行符规范化 =====
+# 仓库统一使用 LF。Windows 检出时 git 会自动转换，
+# 但仓库内部存储始终是 LF，避免跨平台协作时整个文件被标记为改动。
+* text=auto eol=lf
+
+# Windows 专用脚本保持 CRLF，否则部分工具无法执行
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# 二进制文件不做换行转换，防止损坏
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.xlsx binary
+*.zip binary
+
+# 锁文件不参与 diff 统计，避免污染 review 视图
+pnpm-lock.yaml -diff linguist-generated
+
+# ===== 合并策略 =====
 # Trellis: append-only developer journals should merge cleanly across
 # parallel sessions/worktrees — each session only appends a new block, so
 # there is nothing to actually conflict on.
