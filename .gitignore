@@ -1,0 +1,37 @@
+# ===== 依赖与构建产物 =====
+node_modules/
+dist/
+release/
+.vite/
+*.tsbuildinfo
+
+# ===== 环境与本地配置 =====
+.env
+.env.*
+!.env.example
+*.local
+
+# ===== 日志与缓存 =====
+*.log
+npm-debug.log*
+pnpm-debug.log*
+coverage/
+.cache/
+
+# ===== 编辑器与系统 =====
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# ===== AI 工具脚手架 =====
+# 这些目录由 `trellis init` 等命令按各家工具生成，内容为同一套 skills 的重复副本，
+# 属于本地开发环境配置而非项目代码，且可随时重新生成。
+# 项目自身的知识与任务记录在 .trellis/ 下（那个目录是要提交的）。
+.agents/
+.claude/
+.codex/
+.cursor/
+.pi/
+.trae/
+.zcode/

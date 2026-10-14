@@ -1,0 +1,18 @@
+{
+  "name": "music-tool",
+  "version": "0.1.0",
+  "private": true,
+  "description": "跨平台歌单比对工具 — QQ音乐 / 网易云歌单抓取、导出与差异比对",
+  "type": "module",
+  "packageManager": "pnpm@11.8.0",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter ./apps/* dev",
+    "build": "pnpm -r build",
+    "release": "node scripts/package-release.mjs",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
