@@ -1,0 +1,11 @@
+{"file": ".trellis/tasks/10-12-playlist-compare/prd.md", "reason": "验收标准 AC1-AC10 是检查的判定依据"}
+{"file": ".trellis/tasks/10-12-playlist-compare/design.md", "reason": "契约与算法设计，检查实现是否偏离（尤其网易云分批与匹配算法）"}
+{"file": ".trellis/tasks/10-12-playlist-compare/implement.md", "reason": "阶段审阅门与校验命令"}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "后端质量检查项"}
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "校验错误码与错误体是否符合规范"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "前端质量检查项"}
+{"file": ".trellis/spec/frontend/type-safety.md", "reason": "校验类型安全，禁止 any 逃逸"}
+{"file": ".trellis/spec/guides/cross-layer-thinking-guide.md", "reason": "校验跨层数据流一致性（shared 类型是否被两端真实复用）"}
+{"file": ".trellis/spec/guides/code-reuse-thinking-guide.md", "reason": "校验是否存在重复实现（匹配逻辑不得前后端各写一份）"}
+{"file": "D:/MyNewWebProjects/azurekiln-main-site/app/js/tailwind/tailwind.config.js", "reason": "对照基准：检查前端令牌是否逐值复刻"}
+{"file": "D:/MyNewWebProjects/azurekiln-main-site/app/css/dark-overrides.css", "reason": "对照基准：检查深色模式映射是否一致"}
