@@ -1,0 +1,69 @@
+{
+  "code": 0,
+  "subcode": 0,
+  "cdlist": [
+    {
+      "dissname": "新建歌单",
+      "nickname": "azurekiln",
+      "logo": "https://y.gtimg.cn/music/photo_new/T002R300x300M000002gAFDO1zikqv.jpg",
+      "songnum": 4413,
+      "songlist": [
+        {
+          "songname": "紫藤花",
+          "songmid": "002PVUp13vDrS6",
+          "albumname": "Forever 新歌+精选",
+          "interval": 241,
+          "singer": [
+            {
+              "name": "S.H.E"
+            }
+          ]
+        },
+        {
+          "songname": "年少心动雨季",
+          "songmid": "001QqXit4TUwv2",
+          "albumname": "年少心动雨季",
+          "interval": 265,
+          "singer": [
+            {
+              "name": "黄霄雲"
+            }
+          ]
+        },
+        {
+          "songname": "Forget You Not",
+          "songmid": "002KWwvs02lWei",
+          "albumname": "LM5 (Expanded Edition) [Explicit]",
+          "interval": 187,
+          "singer": [
+            {
+              "name": "Little Mix"
+            }
+          ]
+        },
+        {
+          "songname": "寂寞寂寞不好",
+          "songmid": "0004jeEe4XTtjU",
+          "albumname": "寂寞寂寞不好",
+          "interval": 242,
+          "singer": [
+            {
+              "name": "曹格"
+            }
+          ]
+        },
+        {
+          "songname": "刺鸟",
+          "songmid": "004BFgP62JET8X",
+          "albumname": "Believe (2004-2011 十年精选)",
+          "interval": 246,
+          "singer": [
+            {
+              "name": "F.I.R.飞儿乐团"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

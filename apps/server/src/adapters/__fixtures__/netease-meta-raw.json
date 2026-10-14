@@ -1,0 +1,88 @@
+{
+  "code": 200,
+  "playlist": {
+    "name": "azurekiln喜欢的音乐",
+    "coverImgUrl": "https://p1.music.126.net/uxIRo7MIUWTqeY0dlhHe0g==/109951169036292113.jpg",
+    "trackCount": 4049,
+    "creator": {
+      "nickname": "azurekiln"
+    },
+    "trackIds": [
+      {
+        "id": 191560,
+        "v": 42,
+        "t": 0,
+        "at": 1791813368647,
+        "alg": null,
+        "uid": 1946051214,
+        "rcmdReason": "",
+        "rcmdReasonTitle": "编辑推荐",
+        "sc": null,
+        "f": null,
+        "sr": null,
+        "dpr": null,
+        "tr": 0
+      },
+      {
+        "id": 1809358918,
+        "v": 16,
+        "t": 0,
+        "at": 1791812707682,
+        "alg": null,
+        "uid": 1946051214,
+        "rcmdReason": "",
+        "rcmdReasonTitle": "编辑推荐",
+        "sc": null,
+        "f": null,
+        "sr": null,
+        "dpr": null,
+        "tr": 0
+      },
+      {
+        "id": 1327508412,
+        "v": 30,
+        "t": 0,
+        "at": 1791810845831,
+        "alg": null,
+        "uid": 1946051214,
+        "rcmdReason": "",
+        "rcmdReasonTitle": "编辑推荐",
+        "sc": null,
+        "f": null,
+        "sr": null,
+        "dpr": null,
+        "tr": 0
+      },
+      {
+        "id": 2076483080,
+        "v": 4,
+        "t": 0,
+        "at": 1791810288766,
+        "alg": null,
+        "uid": 1946051214,
+        "rcmdReason": "",
+        "rcmdReasonTitle": "编辑推荐",
+        "sc": null,
+        "f": null,
+        "sr": null,
+        "dpr": null,
+        "tr": 0
+      },
+      {
+        "id": 1895330088,
+        "v": 27,
+        "t": 0,
+        "at": 1791808736151,
+        "alg": null,
+        "uid": 1946051214,
+        "rcmdReason": "",
+        "rcmdReasonTitle": "编辑推荐",
+        "sc": null,
+        "f": null,
+        "sr": null,
+        "dpr": null,
+        "tr": 0
+      }
+    ]
+  }
+}
