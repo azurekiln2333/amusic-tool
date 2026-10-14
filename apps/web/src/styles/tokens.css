@@ -1,0 +1,205 @@
+/* ============================================================
+   tokens.css — MD3 设计令牌落地
+   ============================================================
+
+   surface / 文字 / 描边 的浅色值来自 tailwind.config.ts（复刻自主站），
+   深色值逐值移植自主站 `app/css/dark-overrides.css`。
+
+   之所以用 `.dark .bg-surface-container-*` 这种覆盖写法而不是 CSS 变量：
+   与主站保持一致 —— 主站也是这么做的，Tailwind 的固定色值无法表达层级切换。
+   ============================================================ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------- 基础排版 ---------- */
+
+html {
+  /* 深色模式切换时不要出现白闪 */
+  background-color: #f7f9fb;
+}
+
+html.dark {
+  background-color: #0f172a;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-feature-settings: 'tnum' 1; /* 数字等宽，表格数字列对齐工整 */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+  font-weight: 700;
+  margin: 0;
+}
+
+/* ---------- 细滚动条（表格 4000+ 行时非常显眼） ---------- */
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #c1c6d7 transparent;
+}
+
+.scroll-thin::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scroll-thin::-webkit-scrollbar-thumb {
+  background-color: #c1c6d7;
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: 0.125rem;
+}
+
+.scroll-thin::-webkit-scrollbar-thumb:hover {
+  background-color: #717786;
+}
+
+.dark .scroll-thin {
+  scrollbar-color: #2c3a52 transparent;
+}
+
+.dark .scroll-thin::-webkit-scrollbar-thumb {
+  background-color: #2c3a52;
+}
+
+.dark .scroll-thin::-webkit-scrollbar-thumb:hover {
+  background-color: #3d4d68;
+}
+
+/* ---------- 深色模式：surface 层级（移植自主站 dark-overrides.css） ---------- */
+
+.dark body {
+  background-color: #0f172a;
+}
+
+/* surface-container 五级 + surface-bright */
+.dark .bg-surface-container-lowest {
+  background-color: #0f172a;
+}
+.dark .bg-surface-container-low {
+  background-color: #0d1526;
+}
+.dark .bg-surface-container {
+  background-color: #131c2e;
+}
+.dark .bg-surface-container-high {
+  background-color: #1a2436;
+}
+.dark .bg-surface-container-highest {
+  background-color: #1e293b;
+}
+.dark .bg-surface-bright {
+  background-color: #0f172a;
+}
+
+/* background / surface 本身也要随深色切换，否则页面底色发白 */
+.dark .bg-background,
+.dark .bg-surface {
+  background-color: #0f172a;
+}
+.dark .bg-surface-dim {
+  background-color: #0a1120;
+}
+.dark .bg-surface-variant {
+  background-color: #1e293b;
+}
+
+/* 文字层级 */
+.dark .text-on-surface {
+  color: #e2e8f0;
+}
+.dark .text-on-background {
+  color: #e2e8f0;
+}
+.dark .text-secondary {
+  color: #9aa8bd;
+}
+.dark .text-on-surface-variant {
+  color: #9aa8bd;
+}
+.dark .text-on-secondary-container {
+  color: #c7d2e2;
+}
+.dark .text-outline {
+  color: #6b7c99;
+}
+
+/* 描边 */
+.dark .border-outline-variant {
+  border-color: #2c3a52;
+}
+.dark .border-outline-variant\/20 {
+  border-color: rgba(44, 58, 82, 0.55);
+}
+.dark .border-outline-variant\/15 {
+  border-color: rgba(44, 58, 82, 0.5);
+}
+.dark .border-outline-variant\/10 {
+  border-color: rgba(44, 58, 82, 0.45);
+}
+.dark .border-outline {
+  border-color: #3d4d68;
+}
+
+/* 半透明 surface（hover 态等） */
+.dark .bg-surface-container-low\/50 {
+  background-color: rgba(13, 21, 38, 0.5);
+}
+.dark .bg-surface-container-low\/60 {
+  background-color: rgba(13, 21, 38, 0.6);
+}
+.dark .bg-surface-container\/60 {
+  background-color: rgba(19, 28, 46, 0.6);
+}
+
+/* hover:bg-* 的深色映射 —— Tailwind 变体类名里带 `hover\:` 前缀，
+   这里按同样规则给出 `.dark .hover\:bg-xxx:hover` 覆盖 */
+.dark .hover\:bg-surface-container:hover {
+  background-color: #131c2e;
+}
+.dark .hover\:bg-surface-container-low:hover {
+  background-color: #0d1526;
+}
+.dark .hover\:bg-surface-container-high:hover {
+  background-color: #1a2436;
+}
+.dark .hover\:bg-surface-container-highest:hover {
+  background-color: #1e293b;
+}
+
+/* 圆角使用对齐说明：
+   DEFAULT 0.125rem / lg 0.25rem / xl 0.5rem —— 已在 tailwind.config.ts 定义。
+   本项目不使用胶囊形态的圆角工具类（主站虽定义了 full=0.75rem，但这里刻意不采用）。 */
+
+/* 焦点可见性（键盘可达性） */
+:focus-visible {
+  outline: 2px solid #005ab7;
+  outline-offset: 1px;
+}
+.dark :focus-visible {
+  outline-color: #abc7ff;
+}
+
+/* 去掉 button/input 的浏览器默认外观 */
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}

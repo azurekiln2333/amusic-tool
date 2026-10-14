@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>歌单比对 · 跨平台歌单差异分析</title>
+    <meta name="description" content="QQ音乐 / 网易云歌单跨平台差异比对与导出" />
+
+    <!--
+      字体（implement.md C4）：标题 Manrope / 正文 Inter。
+      与 azurekiln 主站使用的字体族一致。
+      preconnect 减少字体加载阻塞，display=swap 保证首屏不被字体阻塞。
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <script>
+      // 深色模式首屏防闪：在 CSS 生效前根据 localStorage / 系统偏好打上 .dark
+      // （implement.md C12：跟随系统 + 手动切换 + localStorage 持久化）
+      (function () {
+        try {
+          var stored = localStorage.getItem('music-tool-theme');
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (stored === 'dark' || (stored !== 'light' && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {
+          /* localStorage 不可用时静默降级为浅色 */
+        }
+      })();
+    </script>
+  </head>
+  <body class="bg-surface font-body text-on-surface antialiased">
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
