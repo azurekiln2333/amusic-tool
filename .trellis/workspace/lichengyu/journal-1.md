@@ -315,3 +315,29 @@ Herdr右侧三Pi完成R23-R26；单首失败继续、同票据重查、源冷却
 ### Next Steps
 
 - 浏览器surface不可用，截图/键盘滚动/实际保存仍保留独立验收；任务in_progress，未提交归档或外部部署，后端未重启。
+
+
+## Session 10: Complete GitHub delivery and workspace migration
+<!-- trellis-session: v=2 fp=772e0880f46d4ebd -->
+
+**Date**: 2026-12-05
+**Task**: Complete GitHub delivery and workspace migration
+**Branch**: `main`
+
+### Summary
+
+Preserved existing application source and durable Trellis 0.6.17 progress; published public azurekiln2333/amusic-tool through green PR #1 and cloud-only CI. Migrated to E:/MyNewProjects/WebProjects/music-tool. Verified 345 tracked files with newline normalization and 313 ignored private files by SHA256; no application-content loss, AI attribution, local builds/tests/installations, committed artifacts or additional worktrees. Accepted main 4582497/tree d8493091be1560721957b3111cbe0e4bff676c0f with run47511910759 all three jobs success. Destination Herdr Codex gpt-6-astra ultra acknowledged handoff; four Sol/max Pi and DeepSeek watchdog configured with assignment recovery/turn limits. Old directory retained; redundant after final record push/sync/CI verification. Unsigned web package follows QFLI centralized signing policy without a native certificate claim. Other feature tasks remain active. See archived migration research/migration-verification.md for evidence and closing ownership procedure.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `f2fbd4f` | chore(migration): Integrate preserved source and cloud delivery |
+| `cb8ad07` | docs(delivery): Align legacy guidance with cloud-only policy |
+| `23fad82` | docs(migration): Record preservation and cloud acceptance evidence |
+| `4582497` | docs(migration): Record final checkout and handoff checkpoints |
+| `1fe5224` | docs(migration): Complete synchronized acceptance checklist |
+
+### Status
+
+[OK] **Completed**
