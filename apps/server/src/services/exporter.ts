@@ -1,4 +1,4 @@
-import type { CompareResult, Playlist, Song } from '@music-tool/shared';
+import type { CompareExportScope, CompareResult, Playlist, Song } from '@music-tool/shared';
 import ExcelJS from 'exceljs';
 
 /**
@@ -109,20 +109,29 @@ export function playlistToCsv(playlist: Playlist): string {
 /** 比对结果的状态标签 */
 export type CompareStatus = '交集' | '仅A有' | '仅B有';
 
-/** 把比对结果摊平成带「状态」列的行 */
-function compareToRows(result: CompareResult): Array<Array<string | number>> {
+/** 把比对结果摊平成带「状态」列的行（按 scope 只输出对应分组） */
+function compareToRows(
+  result: CompareResult,
+  scope: CompareExportScope = 'all',
+): Array<Array<string | number>> {
   const rows: Array<Array<string | number>> = [Array.from(COMPARE_HEADERS)];
 
-  for (const pair of result.both) {
-    // 交集歌曲两侧都有，用两行呈现（来源标明 A/B），便于人工核对 R3.4
-    rows.push([...compareRow('交集', 'A', pair.a)]);
-    rows.push([...compareRow('交集', 'B', pair.b)]);
+  // `all` / `both` 都要输出交集；交集歌曲两侧都有，用两行呈现（来源标明 A/B），便于人工核对 R3.4
+  if (scope === 'all' || scope === 'both') {
+    for (const pair of result.both) {
+      rows.push([...compareRow('交集', 'A', pair.a)]);
+      rows.push([...compareRow('交集', 'B', pair.b)]);
+    }
   }
-  for (const song of result.onlyA) {
-    rows.push([...compareRow('仅A有', 'A', song)]);
+  if (scope === 'all' || scope === 'onlyA') {
+    for (const song of result.onlyA) {
+      rows.push([...compareRow('仅A有', 'A', song)]);
+    }
   }
-  for (const song of result.onlyB) {
-    rows.push([...compareRow('仅B有', 'B', song)]);
+  if (scope === 'all' || scope === 'onlyB') {
+    for (const song of result.onlyB) {
+      rows.push([...compareRow('仅B有', 'B', song)]);
+    }
   }
 
   return rows;
@@ -148,9 +157,9 @@ function compareRow(
   ];
 }
 
-/** 导出比对结果为 CSV（额外带「状态」列，R2.4） */
-export function compareToCsv(result: CompareResult): string {
-  return renderCsv(compareToRows(result));
+/** 导出比对结果为 CSV（额外带「状态」列，R2.4）；scope 决定只输出哪个分组 */
+export function compareToCsv(result: CompareResult, scope: CompareExportScope = 'all'): string {
+  return renderCsv(compareToRows(result, scope));
 }
 
 /** 浏览器端 Excel 单元格宽度上限，超出会损坏文件 */
@@ -212,14 +221,17 @@ export async function playlistToXlsx(playlist: Playlist): Promise<Buffer> {
   return Buffer.from(buffer);
 }
 
-/** 导出比对结果为 XLSX（返回 Buffer，含「状态」列） */
-export async function compareToXlsx(result: CompareResult): Promise<Buffer> {
+/** 导出比对结果为 XLSX（返回 Buffer，含「状态」列）；scope 决定只输出哪个分组 */
+export async function compareToXlsx(
+  result: CompareResult,
+  scope: CompareExportScope = 'all',
+): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'music-tool';
   workbook.created = new Date();
 
   const worksheet = workbook.addWorksheet('比对结果');
-  fillWorksheet(worksheet, compareToRows(result));
+  fillWorksheet(worksheet, compareToRows(result, scope));
   worksheet.getRow(1).font = { bold: true };
 
   const buffer = await workbook.xlsx.writeBuffer();

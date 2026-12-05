@@ -11,7 +11,7 @@ import type { IconName } from './UiIcon.vue';
  * - `outlined` ：透明底 + border-outline-variant —— 次要操作
  * - `text`     ：无描边无底色 —— 三级操作 / 行内操作
  *
- * 圆角固定 `rounded`（0.125rem）。禁止胶囊形按钮（主站语言中不存在 pill 形态）。
+ * 普通按钮使用 MD3 full 形状；尺寸、状态与交互保持不变。
  */
 
 const props = withDefaults(
@@ -68,7 +68,7 @@ function onClick(event: MouseEvent): void {
   <button
     :type="type"
     :disabled="isInert"
-    class="inline-flex items-center justify-center whitespace-nowrap rounded border font-body font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45"
+    class="inline-flex items-center justify-center whitespace-nowrap rounded-button border font-body font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45"
     :class="[variantClass, sizeClass, block ? 'w-full' : '']"
     @click="onClick"
   >

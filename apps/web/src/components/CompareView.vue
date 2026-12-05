@@ -1,8 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 
-import type { CompareResult, MatchMode, Song } from '@music-tool/shared';
+import type {
+  CompareExportFormat,
+  CompareExportScope,
+  CompareResult,
+  MatchMode,
+  MusicDownloadTarget,
+  Playlist,
+  Song,
+} from '@music-tool/shared';
+import { makeDownloadTarget } from '@music-tool/shared';
 
+import BulkDownloadButton from './BulkDownloadButton.vue';
 import MatchModeSelect from './MatchModeSelect.vue';
 import StatBar from './StatBar.vue';
 import UiButton from './UiButton.vue';
@@ -10,6 +20,7 @@ import UiCard from './UiCard.vue';
 import UiIcon from './UiIcon.vue';
 import VirtualList from './VirtualList.vue';
 import VirtualPairList from './VirtualPairList.vue';
+import { formatDuration } from '@/composables/useVirtualWindow';
 
 /**
  * CompareView —— 比对结果视图（R4.4 / design.md 9.4）。
@@ -22,12 +33,50 @@ import VirtualPairList from './VirtualPairList.vue';
  * 这里所有大列表都用虚拟滚动组件渲染（交集可达 4000 条）。
  */
 
-const props = defineProps<{ result: CompareResult; mode: MatchMode; computing: boolean }>();
+const props = defineProps<{
+  result: CompareResult;
+  mode: MatchMode;
+  computing: boolean;
+  loading?: boolean;
+  playlistA: Pick<Playlist, 'platform' | 'id'>;
+  playlistB: Pick<Playlist, 'platform' | 'id'>;
+}>();
 
 const emit = defineEmits<{
   (e: 'update:mode', value: MatchMode): void;
-  (e: 'export', format: 'csv' | 'xlsx'): void;
+  /** 导出事件显式携带格式与分组范围，避免模板只能传格式而丢失范围 */
+  (e: 'export', payload: { format: CompareExportFormat; scope: CompareExportScope }): void;
 }>();
+
+/** 统一的导出入口：参数顺序固定为 format + scope，事件载荷为对象 */
+function emitExport(format: CompareExportFormat, scope: CompareExportScope): void {
+  emit('export', { format, scope });
+}
+
+/** 按导出同一范围构造原始目标；交集严格保留 A/B 两侧，不从展示投影反推身份。 */
+function downloadTargets(scope: CompareExportScope): MusicDownloadTarget[] {
+  if (props.computing || props.loading) return [];
+  const targets: MusicDownloadTarget[] = [];
+  if (scope === 'all' || scope === 'both') {
+    for (const pair of props.result.both) {
+      targets.push(
+        makeDownloadTarget(pair.a, props.playlistA.platform, { playlistId: props.playlistA.id, side: 'A' }),
+        makeDownloadTarget(pair.b, props.playlistB.platform, { playlistId: props.playlistB.id, side: 'B' }),
+      );
+    }
+  }
+  if (scope === 'all' || scope === 'onlyA') {
+    for (const song of props.result.onlyA) {
+      targets.push(makeDownloadTarget(song, props.playlistA.platform, { playlistId: props.playlistA.id, side: 'A' }));
+    }
+  }
+  if (scope === 'all' || scope === 'onlyB') {
+    for (const song of props.result.onlyB) {
+      targets.push(makeDownloadTarget(song, props.playlistB.platform, { playlistId: props.playlistB.id, side: 'B' }));
+    }
+  }
+  return targets;
+}
 
 /** 视图模式：三区 / 合并表格 */
 type ViewMode = 'zones' | 'merged';
@@ -39,6 +88,7 @@ const statusFilter = ref<StatusFilter>('all');
 
 /** 合并视图的一行 */
 interface MergedRow {
+  downloadTargets: MusicDownloadTarget[];
   /** 稳定的行 key */
   key: string;
   status: 'both' | 'onlyA' | 'onlyB';
@@ -49,6 +99,7 @@ interface MergedRow {
   artist: string;
   album: string;
   duration: number;
+  durationLabel?: string;
   index: number;
   title: string;
 }
@@ -65,7 +116,9 @@ function toMergedRow(
   key: string,
 ): MergedRow {
   const meta = STATUS_META[status];
+  const playlist = status === 'onlyB' ? props.playlistB : props.playlistA;
   return {
+    downloadTargets: [makeDownloadTarget(song, playlist.platform, { playlistId: playlist.id, side: status === 'onlyB' ? 'B' : 'A' })],
     key,
     status,
     statusLabel: meta.label,
@@ -81,23 +134,28 @@ function toMergedRow(
 /**
  * 合并行数据（含状态列）。
  *
- * 交集行把两侧信息拼在一起展示（`A → B`），因为 R3.4 要求"展示两侧的完整歌曲信息对照"；
- * 曲名/歌手/专辑取 A 侧（标准化后两侧一致），时长显示 `A / B` 便于人工核对。
+ * 交集行的曲名、歌手、专辑和时长均明确展示 A / B；
+ * 宽松匹配时仍能分别核对两个版本及其下载入口。
  */
 const allMergedRows = computed<MergedRow[]>(() => {
   const rows: MergedRow[] = [];
   for (const pair of props.result.both) {
     const meta = STATUS_META.both;
     rows.push({
-      key: `both:${pair.key}:${pair.a.id}`,
+      key: `both:${pair.key}:${pair.a.id}:${pair.a.index}:${pair.b.index}`,
+      downloadTargets: [
+        makeDownloadTarget(pair.a, props.playlistA.platform, { playlistId: props.playlistA.id, side: 'A' }),
+        makeDownloadTarget(pair.b, props.playlistB.platform, { playlistId: props.playlistB.id, side: 'B' }),
+      ],
       status: 'both',
       statusLabel: meta.label,
       accent: true,
-      artist: pair.a.artists.join(' / '),
-      album: pair.a.album,
+      artist: `A：${pair.a.artists.join(' / ')} / B：${pair.b.artists.join(' / ')}`,
+      album: `A：${pair.a.album} / B：${pair.b.album}`,
       duration: pair.a.duration,
+      durationLabel: `A ${formatDuration(pair.a.duration)} / B ${formatDuration(pair.b.duration)}`,
       index: pair.a.index,
-      title: pair.a.title,
+      title: `A：${pair.a.title} / B：${pair.b.title}`,
     });
   }
   for (const song of props.result.onlyA) {
@@ -124,6 +182,11 @@ const filterOptions = computed<Array<{ value: StatusFilter; label: string; count
   { value: 'onlyB', label: '仅 B', count: props.result.stats.onlyB },
 ]);
 
+/** 当前筛选的中文标签，用于合并视图导出按钮的 tooltip */
+const currentFilterLabel = computed<string>(
+  () => filterOptions.value.find((option) => option.value === statusFilter.value)?.label ?? '全部',
+);
+
 /** 交集区展示用（A/B 双列对照） */
 const bothPairs = computed(() => props.result.both);
 </script>
@@ -144,7 +207,7 @@ const bothPairs = computed(() => props.result.both);
 
           <div class="flex flex-wrap items-center gap-2">
             <!-- 视图切换：分段控件，选中态用 surface-container + primary 文字 -->
-            <div class="inline-flex overflow-hidden rounded border border-outline-variant">
+            <div class="inline-flex overflow-hidden rounded-segmented border border-outline-variant">
               <button
                 type="button"
                 class="inline-flex h-9 items-center gap-1.5 border-r border-outline-variant px-3 font-body text-[13px] transition-colors"
@@ -173,12 +236,17 @@ const bothPairs = computed(() => props.result.both);
               </button>
             </div>
 
-            <UiButton variant="outlined" size="sm" icon="download" @click="emit('export', 'csv')">
-              导出 CSV
+            <UiButton variant="outlined" size="sm" icon="download" @click="emitExport('csv', 'all')">
+              导出全部 CSV
             </UiButton>
-            <UiButton variant="outlined" size="sm" icon="download" @click="emit('export', 'xlsx')">
-              导出 Excel
+            <UiButton variant="outlined" size="sm" icon="download" @click="emitExport('xlsx', 'all')">
+              导出全部 Excel
             </UiButton>
+            <BulkDownloadButton
+              label="下载全部结果"
+              :get-targets="() => downloadTargets('all')"
+              :disabled="computing || loading || allMergedRows.length === 0"
+            />
           </div>
         </div>
 
@@ -199,7 +267,33 @@ const bothPairs = computed(() => props.result.both);
             </span>
           </div>
         </template>
-        <VirtualPairList :pairs="bothPairs" :height="460" />
+        <template #actions>
+          <UiButton
+            variant="outlined"
+            size="sm"
+            icon="download"
+            :disabled="result.stats.both === 0"
+            :title="result.stats.both === 0 ? '交集为空，无可导出内容' : '仅导出交集分组'"
+            @click="emitExport('csv', 'both')"
+          >
+            CSV
+          </UiButton>
+          <UiButton
+            variant="outlined"
+            size="sm"
+            icon="download"
+            :disabled="result.stats.both === 0"
+            :title="result.stats.both === 0 ? '交集为空，无可导出内容' : '仅导出交集分组'"
+            @click="emitExport('xlsx', 'both')"
+          >
+            Excel
+          </UiButton>
+          <BulkDownloadButton
+            :get-targets="() => downloadTargets('both')"
+            :disabled="computing || loading || result.both.length === 0"
+          />
+        </template>
+        <VirtualPairList :pairs="bothPairs" :playlist-a="playlistA" :playlist-b="playlistB" :height="460" />
       </UiCard>
 
       <!-- 仅 A 有 -->
@@ -212,7 +306,33 @@ const bothPairs = computed(() => props.result.both);
             </span>
           </div>
         </template>
-        <VirtualList :songs="result.onlyA" :height="460" empty-text="A 侧歌曲全部在 B 侧存在" />
+        <template #actions>
+          <UiButton
+            variant="outlined"
+            size="sm"
+            icon="download"
+            :disabled="result.stats.onlyA === 0"
+            :title="result.stats.onlyA === 0 ? '仅 A 有 为空，无可导出内容' : '仅导出仅 A 有分组'"
+            @click="emitExport('csv', 'onlyA')"
+          >
+            CSV
+          </UiButton>
+          <UiButton
+            variant="outlined"
+            size="sm"
+            icon="download"
+            :disabled="result.stats.onlyA === 0"
+            :title="result.stats.onlyA === 0 ? '仅 A 有 为空，无可导出内容' : '仅导出仅 A 有分组'"
+            @click="emitExport('xlsx', 'onlyA')"
+          >
+            Excel
+          </UiButton>
+          <BulkDownloadButton
+            :get-targets="() => downloadTargets('onlyA')"
+            :disabled="computing || loading || result.onlyA.length === 0"
+          />
+        </template>
+        <VirtualList :songs="result.onlyA" :platform="playlistA.platform" :playlist-id="playlistA.id" side="A" :height="460" empty-text="A 侧歌曲全部在 B 侧存在" />
       </UiCard>
 
       <!-- 仅 B 有 -->
@@ -225,7 +345,33 @@ const bothPairs = computed(() => props.result.both);
             </span>
           </div>
         </template>
-        <VirtualList :songs="result.onlyB" :height="460" empty-text="B 侧歌曲全部在 A 侧存在" />
+        <template #actions>
+          <UiButton
+            variant="outlined"
+            size="sm"
+            icon="download"
+            :disabled="result.stats.onlyB === 0"
+            :title="result.stats.onlyB === 0 ? '仅 B 有 为空，无可导出内容' : '仅导出仅 B 有分组'"
+            @click="emitExport('csv', 'onlyB')"
+          >
+            CSV
+          </UiButton>
+          <UiButton
+            variant="outlined"
+            size="sm"
+            icon="download"
+            :disabled="result.stats.onlyB === 0"
+            :title="result.stats.onlyB === 0 ? '仅 B 有 为空，无可导出内容' : '仅导出仅 B 有分组'"
+            @click="emitExport('xlsx', 'onlyB')"
+          >
+            Excel
+          </UiButton>
+          <BulkDownloadButton
+            :get-targets="() => downloadTargets('onlyB')"
+            :disabled="computing || loading || result.onlyB.length === 0"
+          />
+        </template>
+        <VirtualList :songs="result.onlyB" :platform="playlistB.platform" :playlist-id="playlistB.id" side="B" :height="460" empty-text="B 侧歌曲全部在 A 侧存在" />
       </UiCard>
     </div>
 
@@ -240,7 +386,7 @@ const bothPairs = computed(() => props.result.both);
         </div>
       </template>
       <template #actions>
-        <div class="inline-flex overflow-hidden rounded border border-outline-variant">
+        <div class="inline-flex overflow-hidden rounded-segmented border border-outline-variant">
           <button
             v-for="option in filterOptions"
             :key="option.value"
@@ -257,6 +403,40 @@ const bothPairs = computed(() => props.result.both);
             <span class="tabular-nums text-outline">{{ option.count }}</span>
           </button>
         </div>
+        <!-- 合并视图唯一新增的导出按钮对：按当前筛选范围导出（不再重复全部导出对） -->
+        <UiButton
+          variant="outlined"
+          size="sm"
+          icon="download"
+          :disabled="mergedRows.length === 0"
+          :title="
+            mergedRows.length === 0
+              ? '当前筛选无记录，无可导出内容'
+              : `导出当前筛选（${currentFilterLabel}）为 CSV`
+          "
+          @click="emitExport('csv', statusFilter)"
+        >
+          导出当前筛选 CSV
+        </UiButton>
+        <UiButton
+          variant="outlined"
+          size="sm"
+          icon="download"
+          :disabled="mergedRows.length === 0"
+          :title="
+            mergedRows.length === 0
+              ? '当前筛选无记录，无可导出内容'
+              : `导出当前筛选（${currentFilterLabel}）为 Excel`
+          "
+          @click="emitExport('xlsx', statusFilter)"
+        >
+          导出当前筛选 Excel
+        </UiButton>
+        <BulkDownloadButton
+          label="下载当前筛选"
+          :get-targets="() => downloadTargets(statusFilter)"
+          :disabled="computing || loading || mergedRows.length === 0"
+        />
       </template>
 
       <VirtualList

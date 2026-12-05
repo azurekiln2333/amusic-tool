@@ -98,6 +98,16 @@ describe('qqAdapter.resolveId', () => {
 });
 
 describe('qqAdapter.fetch 字段映射', () => {
+  it('retains verified numeric and media identifiers without replacing songmid', async () => {
+    const raw = loadFixture('qq-song-metadata-raw.json');
+    mockJsonResponse({ code: 0, cdlist: [{ songnum: 1, songlist: [raw] }] });
+    const playlist = await qqAdapter.fetch('9792143213');
+    expect(playlist.songs[0]).toMatchObject({
+      id: '002PVUp13vDrS6',
+      metadata: { songid: 5120347, strMediaMid: '00088GVr0ETThY' },
+    });
+  });
+
   it('把平台字段映射为统一 Song 模型且顺序与序号正确', async () => {
     const fixture = loadFixture<{ cdlist: Array<{ songlist: unknown[]; songnum: number }> }>(
       'qq-playlist-raw.json',

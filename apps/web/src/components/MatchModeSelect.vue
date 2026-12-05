@@ -13,7 +13,7 @@ import UiIcon from './UiIcon.vue';
  *
  * 视觉：分段控件（segmented control）；选中态用 `border-primary text-primary`
  * + `bg-primary/5` 之类的克制强调，而不是整块实心主色（避免主色滥用）。
- * 圆角 `rounded`（0.125rem），保持直角感，不使用胶囊形态。
+ * 外围使用 MD3 full，内部按钮保持无圆角接缝。
  */
 
 const props = defineProps<{ modelValue: MatchMode }>();
@@ -40,7 +40,7 @@ const active = computed<ModeOption>(
 <template>
   <div class="flex flex-wrap items-center gap-4">
     <div
-      class="inline-flex overflow-hidden rounded border border-outline-variant bg-surface-container-lowest"
+      class="inline-flex overflow-hidden rounded-segmented border border-outline-variant bg-surface-container-lowest"
       role="radiogroup"
       aria-label="匹配模式"
     >
@@ -50,7 +50,7 @@ const active = computed<ModeOption>(
         type="button"
         role="radio"
         :aria-checked="option.value === modelValue"
-        class="h-9 border-r border-outline-variant px-4 font-body text-[13px] font-medium transition-colors last:border-r-0"
+        class="h-9 rounded-none border-r border-outline-variant px-4 font-body text-[13px] font-medium transition-colors last:border-r-0"
         :class="
           option.value === modelValue
             ? 'bg-surface-container text-primary'
@@ -68,7 +68,6 @@ const active = computed<ModeOption>(
     <!-- 当前模式的规则说明：让用户明确知道「严格/宽松」到底差在哪 -->
     <p class="text-[12px] leading-relaxed text-secondary">
       匹配规则：{{ active.rule }}
-      <span class="ml-1 text-outline">（本地即时重算，不重新抓取）</span>
     </p>
   </div>
 </template>

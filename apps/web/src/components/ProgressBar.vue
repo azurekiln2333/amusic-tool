@@ -6,7 +6,7 @@ import { computed } from 'vue';
  *
  * 主色 `primary` 用于填充条（design.md 9.2：主色仅用于主按钮 / 进度条 / 选中态 / 交集数字）。
  * 轨道用 `surface-container-high`，高度 2px（细线，符合「细描边、克制」的语言）。
- * **不是圆角胶囊**：圆角 `rounded`（0.125rem）。
+ * 轨道和填充采用 MD3 full，细进度条端部圆润。
  */
 
 const props = withDefaults(
@@ -27,7 +27,7 @@ const heightClass = computed<string>(() => (props.size === 'md' ? 'h-1.5' : 'h-0
 
 <template>
   <div
-    class="w-full overflow-hidden rounded bg-surface-container-high"
+    class="w-full overflow-hidden rounded-full bg-surface-container-high"
     :class="heightClass"
     role="progressbar"
     :aria-valuenow="indeterminate ? undefined : Math.round(clamped)"
@@ -36,11 +36,11 @@ const heightClass = computed<string>(() => (props.size === 'md' ? 'h-1.5' : 'h-0
   >
     <div
       v-if="indeterminate"
-      class="h-full w-1/3 animate-pulse rounded bg-primary"
+      class="h-full w-1/3 animate-pulse rounded-full bg-primary"
     />
     <div
       v-else
-      class="h-full rounded bg-primary transition-[width] duration-200 ease-out"
+      class="h-full rounded-full bg-primary transition-[width] duration-200 ease-out"
       :style="{ width: `${clamped}%` }"
     />
   </div>

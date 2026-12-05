@@ -35,6 +35,9 @@ interface QqSinger {
 interface QqSong {
   songname?: string;
   songmid?: string;
+  /** Verified from the live playlist response; different identities from songmid. */
+  songid?: number;
+  strMediaMid?: string;
   albumname?: string;
   /** 时长（秒） */
   interval?: number;
@@ -104,6 +107,9 @@ function mapSong(raw: QqSong, index: number): Song | null {
   const artists = (raw.singer ?? [])
     .map((s) => s.name)
     .filter((name): name is string => typeof name === 'string' && name.length > 0);
+  const metadata: Record<string, string | number | boolean | null> = {};
+  if (typeof raw.songid === 'number' && Number.isSafeInteger(raw.songid) && raw.songid > 0) metadata.songid = raw.songid;
+  if (typeof raw.strMediaMid === 'string' && /^[a-zA-Z0-9]{1,128}$/.test(raw.strMediaMid)) metadata.strMediaMid = raw.strMediaMid;
 
   return {
     id: songmid,
@@ -113,6 +119,7 @@ function mapSong(raw: QqSong, index: number): Song | null {
     album: typeof raw.albumname === 'string' ? raw.albumname : '',
     // 平台缺失时长时置 0，strict 模式会据此跳过时长校验而非误判
     duration: typeof raw.interval === 'number' && raw.interval > 0 ? raw.interval : 0,
+    ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
   };
 }
 

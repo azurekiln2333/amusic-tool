@@ -1,75 +1,14 @@
-/**
- * 后端错误码（与 `apps/server/src/errors.ts` 的 ErrorCode 逐项对齐）。
- *
- * 前端不 import 后端包（会引入 node 依赖），这里做一次镜像；
- * 好处是可以在 UI 上按错误码做差异化展示（如限流显示可重试、未识别链接标红输入框）。
- */
-export type ApiErrorCode =
-  | 'UNSUPPORTED_URL'
-  | 'BAD_REQUEST'
-  | 'PLAYLIST_NOT_FOUND'
-  | 'EMPTY_PLAYLIST'
-  | 'UPSTREAM_RATE_LIMITED'
-  | 'UPSTREAM_ERROR'
-  | 'TRUNCATED_RESULT'
-  | 'INTERNAL_ERROR'
-  | 'NOT_FOUND'
-  | 'NETWORK_ERROR';
+import { ApiError, isErrorResponseBody, toErrorCode } from './error-codes';
 
 /**
- * 统一的接口错误对象。
+ * 后端错误码与 `ApiError` 已抽到 `./error-codes.ts`，
+ * 因为音频下载接口（`./music.ts`）需要复用同一套错误码与错误对象；
+ * 两处各写一份会导致「后端返回的错误码前端不认识」的静默降级。
  *
- * `message` 直接来自后端，**已是可展示的中文**（design.md 7），UI 不做二次翻译。
+ * 为保证既有 import（`@/api/client` 的 `ApiError` / `ApiErrorCode`）不失效，这里原样再导出。
  */
-export class ApiError extends Error {
-  readonly code: ApiErrorCode;
-  /** HTTP 状态码；网络层失败时为 0 */
-  readonly status: number;
-  /** 该错误是否值得让用户重试 */
-  readonly retryable: boolean;
-
-  constructor(code: ApiErrorCode, message: string, status: number) {
-    super(message);
-    this.name = 'ApiError';
-    this.code = code;
-    this.status = status;
-    this.retryable =
-      code === 'UPSTREAM_RATE_LIMITED' || code === 'UPSTREAM_ERROR' || code === 'INTERNAL_ERROR';
-  }
-}
-
-/** 后端统一错误响应体 */
-interface ErrorResponseBody {
-  error?: {
-    code?: unknown;
-    message?: unknown;
-  };
-}
-
-/** 运行时判断某值是否为后端错误体（避免裸 as 断言） */
-function isErrorResponseBody(value: unknown): value is ErrorResponseBody {
-  return typeof value === 'object' && value !== null && 'error' in value;
-}
-
-/** 把任意 code 字符串收敛到已知错误码，未知的归入 INTERNAL_ERROR */
-const KNOWN_CODES: readonly ApiErrorCode[] = [
-  'UNSUPPORTED_URL',
-  'BAD_REQUEST',
-  'PLAYLIST_NOT_FOUND',
-  'EMPTY_PLAYLIST',
-  'UPSTREAM_RATE_LIMITED',
-  'UPSTREAM_ERROR',
-  'TRUNCATED_RESULT',
-  'INTERNAL_ERROR',
-  'NOT_FOUND',
-];
-
-function toErrorCode(raw: unknown): ApiErrorCode {
-  if (typeof raw === 'string' && (KNOWN_CODES as readonly string[]).includes(raw)) {
-    return raw as ApiErrorCode;
-  }
-  return 'INTERNAL_ERROR';
-}
+export { ApiError, toErrorCode };
+export type { ApiErrorCode } from './error-codes';
 
 /**
  * 统一解析失败响应。
@@ -149,7 +88,14 @@ function postJson<T>(path: string, body: unknown): Promise<T> {
 // 类型定义（与 @music-tool/shared 保持一致，此处仅用于 HTTP 响应形状）
 // ---------------------------------------------------------------------------
 
-import type { CompareResult, MatchMode, Platform, Playlist } from '@music-tool/shared';
+import type {
+  CompareExportFormat,
+  CompareExportScope,
+  CompareResult,
+  MatchMode,
+  Platform,
+  Playlist,
+} from '@music-tool/shared';
 
 /** `POST /api/playlist/resolve` 的响应 */
 export interface ResolveResult {
@@ -201,9 +147,13 @@ export function buildPlaylistExportUrl(
  * 注意：后端是 POST，但浏览器下载需要 GET 语义。
  * 做法：用一个隐藏 form 提交 POST（见 `downloadCompareExport`），
  * 因为比对结果依赖两个歌单引用，放 query 会破坏已有的 POST 契约。
+ * format 与 scope 走 query（与后端 parseFormat / parseScope 对齐）。
  */
-export function buildCompareExportUrl(format: 'csv' | 'xlsx'): string {
-  return `/api/compare/export?format=${format}`;
+export function buildCompareExportUrl(
+  format: CompareExportFormat,
+  scope: CompareExportScope = 'all',
+): string {
+  return `/api/compare/export?format=${format}&scope=${scope}`;
 }
 
 /**
@@ -220,11 +170,12 @@ export function downloadCompareExport(
   a: PlaylistRef,
   b: PlaylistRef,
   mode: MatchMode,
-  format: 'csv' | 'xlsx',
+  format: CompareExportFormat,
+  scope: CompareExportScope = 'all',
 ): void {
   const form = document.createElement('form');
   form.method = 'POST';
-  form.action = buildCompareExportUrl(format);
+  form.action = buildCompareExportUrl(format, scope);
   form.target = '_blank';
   form.style.display = 'none';
 

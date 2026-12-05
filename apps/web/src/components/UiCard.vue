@@ -4,7 +4,7 @@
  *
  * 视觉语言：`bg-surface-container-lowest` 底 + `border-outline-variant` 细描边，
  * **不用阴影**（主站也是细描边分隔而非 elevation 阴影）。
- * 圆角 `rounded-lg`（0.25rem），标题用 Manrope。
+ * 卡片使用 MD3 medium（12px）形状，标题用 Manrope。
  */
 withDefaults(
   defineProps<{
@@ -22,7 +22,7 @@ withDefaults(
 
 <template>
   <section
-    class="rounded-lg border border-outline-variant bg-surface-container-lowest"
+    class="rounded-card border border-outline-variant bg-surface-container-lowest"
   >
     <header
       v-if="title || $slots.header || $slots.actions"

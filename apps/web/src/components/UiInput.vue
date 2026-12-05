@@ -8,7 +8,7 @@ import type { IconName } from './UiIcon.vue';
  * UiInput —— 文本输入（design.md 9.2）。
  *
  * 描边 `outline-variant`，聚焦切 `primary`（主色克制使用之一：仅聚焦态描边）。
- * 圆角 `rounded`（0.125rem）。右侧可放图标或插槽（如输入状态指示 / 平台徽标）。
+ * Outlined 输入框使用 MD3 extra-small（4px）；右侧可放图标或插槽。
  */
 
 const props = withDefaults(
@@ -51,7 +51,7 @@ function onInput(event: Event): void {
 
 <template>
   <div
-    class="flex w-full items-center gap-2 rounded border bg-surface-container-lowest px-3 transition-colors"
+    class="flex w-full items-center gap-2 rounded-field border bg-surface-container-lowest px-3 transition-colors"
     :class="[
       sizeClass,
       invalid

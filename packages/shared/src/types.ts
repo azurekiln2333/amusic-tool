@@ -9,6 +9,21 @@
 /** 支持的音乐平台标识 */
 export type Platform = 'qq' | 'netease';
 
+/**
+ * 比对结果导出的分组范围。
+ * - `all`：三组完整导出（历史默认行为）
+ * - `both`：仅交集（每对 A/B 两行）
+ * - `onlyA`：仅 A 有
+ * - `onlyB`：仅 B 有
+ */
+export type CompareExportScope = 'all' | 'both' | 'onlyA' | 'onlyB';
+
+/** 比对结果导出格式 */
+export type CompareExportFormat = 'csv' | 'xlsx';
+
+/** 平台附加元信息：只允许标量，避免把原始上游报文塞进共享模型 */
+export type SongMetadata = Record<string, string | number | boolean | null>;
+
 /** 一首歌的统一表示 */
 export interface Song {
   /** 平台内歌曲唯一标识：QQ=songmid（字符串），网易云=数字 id 的字符串形式 */
@@ -23,6 +38,16 @@ export interface Song {
   album: string;
   /** 时长（秒） */
   duration: number;
+  /**
+   * 适配器已核实的附加媒体标识（可选）。
+   *
+   * 用途：音源解析需要的额外标识（如 QQ 的数字 songid、strMediaMid）。
+   * 约定：
+   * - `id` 语义不变（QQ 仍是 songmid），这里**只**放补充字段，绝不替换 `id`；
+   * - 只有适配器从真实响应中映射过的字段才允许出现，缺失时保持 undefined；
+   * - 不存在该字段的歌曲（如网易云）完全合法，消费方必须容忍。
+   */
+  metadata?: SongMetadata;
 }
 
 /** 一张歌单元信息 + 全量曲目 */
