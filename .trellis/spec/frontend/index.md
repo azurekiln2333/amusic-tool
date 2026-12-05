@@ -14,6 +14,9 @@ This directory contains guidelines for frontend development. Fill in each file w
 
 | Guide | Description | Status |
 |-------|-------------|--------|
+| [Download and export contracts](../backend/download-export-contracts.md) | Shared identity, A/B actions, parallel Pinia transfers, IndexedDB recovery, quality CSV and export scopes | Implemented |
+| [Download timeout and throughput](../backend/download-timeout-throughput.md) | Session-owned status guards, three groups, twenty-way capacity and timeout messages | Implemented |
+| [UI copy and shapes](./ui-presentation.md) | Concise normal states, actionable runtime feedback and component-specific Material3 corners | Implemented |
 | [Directory Structure](./directory-structure.md) | Module organization and file layout | To fill |
 | [Component Guidelines](./component-guidelines.md) | Component patterns, props, composition | To fill |
 | [Hook Guidelines](./hook-guidelines.md) | Custom hooks, data fetching patterns | To fill |

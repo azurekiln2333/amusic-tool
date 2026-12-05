@@ -1,0 +1,30 @@
+{"file":".trellis/spec/backend/index.md","reason":"Locate backend layer conventions before adding the source runtime and audio service."}
+{"file":".trellis/spec/backend/error-handling.md","reason":"Preserve unified AppError responses and keep source details server-side."}
+{"file":".trellis/spec/backend/quality-guidelines.md","reason":"Use existing Vitest, typecheck and build quality gates."}
+{"file":".trellis/spec/frontend/index.md","reason":"Locate frontend conventions for same-page actions and download state."}
+{"file":".trellis/spec/frontend/component-guidelines.md","reason":"Preserve virtual row dimensions, explicit event contracts and reusable UI patterns."}
+{"file":".trellis/spec/frontend/type-safety.md","reason":"Carry exact platform/song/side identity through projections and client boundaries."}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"Define source, target, resolve, token and streaming boundaries once."}
+{"file":".trellis/spec/guides/code-reuse-thinking-guide.md","reason":"Reuse error, filename and configuration patterns without reusing unsuitable buffered JSON transport."}
+{"file":".trellis/tasks/10-19-music-source-download/research/source-inventory.md","reason":"All 16 source identities, concrete LX differences and evidence limits."}
+{"file":".trellis/tasks/10-19-music-source-download/research/integration-surfaces.md","reason":"Actual UI, Song identity, API, release and deployment integration points."}
+{"file":".trellis/tasks/10-19-compare-group-export/research/export-contract.md","reason":"Retain format/scope semantics when audio receives shared-file ownership."}
+{"file":".trellis/tasks/10-19-playlist-enhancements/research/orchestration.md","reason":"Verified Herdr Pi sessions and explicit ownership handoff."}
+{"file":".trellis/tasks/10-19-music-source-download/research/runtime-design-review.md","reason":"Independent Pi review of LX async scheduling, resource/release probes and final design alignment."}
+{"file":".trellis/spec/backend/download-export-contracts.md","reason":"Current cross-layer parallel transfers, all-token cleanup, IndexedDB no-overwrite, JSONv2 quality/CSV, guarded links and release contracts."}
+{"file":".trellis/tasks/10-19-music-source-download/research/parse-concurrency-contract.md","reason":"R17 actual1/2/5/10 parse concurrency/default5, exclusive guest leases and cancellation. Historical attachment FIFO is superseded by parallel-persistence-contract."}
+{"file":".trellis/tasks/10-19-music-source-download/research/concurrency-final-verification.md","reason":"Current 373-test, real-child/HTTP ten-way, frontend admission and dual-environment release evidence; retain browser verification boundaries."}
+{"file":".trellis/tasks/10-19-music-source-download/research/retry-flow-contract.md","reason":"R18/AC18 current retry signatures, 2/5-second bounded backoff, transient-error classification, manual resume and cleanup/FIFO requirements."}
+{"file":".trellis/tasks/10-19-music-source-download/research/retry-safety-review.md","reason":"Independent RATE_LIMITED terminal-code counterexample and verified two-code/12-assertion closure; preserves error and cleanup boundaries."}
+{"file":".trellis/tasks/10-19-music-source-download/research/retry-final-verification.md","reason":"Current R18 17-group retry, prior queue/API/SSR, 373-test/typecheck/release and source-independent bundle evidence with browser limits."}
+{"file":".trellis/tasks/10-19-music-source-download/research/parallel-persistence-contract.md","reason":"Current user-authorized R19-R22 independent transfer concurrency, IndexedDB recovery, v2 quality/CSV exports and usable same-origin link UI; replaces prior single-transfer FIFO."}
+{"file":".trellis/tasks/10-19-music-source-download/research/parallel-persistence-queue-handoff.md","reason":"Queue/store final APIs, hydration merge/no-overwrite and portable status/outcome persistence."}
+{"file":".trellis/tasks/10-19-music-source-download/research/parallel-cross-review.md","reason":"Independent five-group persistence/schema execution and source-traced parallel session/all-token boundaries."}
+{"file":".trellis/tasks/10-19-music-source-download/research/parallel-source-cross-review.md","reason":"Independent quota-one fallback/stale-history counterexamples and verified closure after owner fixes."}
+{"file":".trellis/tasks/10-19-music-source-download/research/parallel-persistence-final-verification.md","reason":"Current R19-R22 385-test/typecheck/release,7 persistence and6 edges, real HTTP5 streams, CSV/UI and source-independent package evidence; browser limits explicit."}
+{"file":".trellis/tasks/10-19-music-source-download/research/timeout-throughput-contract.md","reason":"Current user-authorized R23-R25 single-song failure isolation, finite same-token observation retry/cleanup gates, source cooldown/failover and all/remaining/completed grouping; supersedes immediate pause on any poll failure."}
+{"file": ".trellis/spec/backend/download-timeout-throughput.md", "reason": "Current executable timeout isolation, session guards, source cooldown, three groups and twenty-way capacity."}
+{"file": ".trellis/tasks/10-19-music-source-download/research/timeout-throughput-final-verification.md", "reason": "Latest completed R23-R26 behavior and verification with browser boundaries."}
+{"file": ".trellis/tasks/10-19-music-source-download/research/ui-cleanup-contract.md", "reason": "Latest user-authorized concise UI and MD3 shape cleanup, three Herdr ownership and acceptance."}
+{"file": ".trellis/spec/frontend/ui-presentation.md", "reason": "Current concise UI, semantic MD3 shapes and real served CSS verification contract."}
+{"file": ".trellis/tasks/10-19-music-source-download/research/ui-cleanup-final-verification.md", "reason": "R27-R28 final five UI suites, root typecheck/release, actual dev/production CSS and explicit browser evidence limits."}

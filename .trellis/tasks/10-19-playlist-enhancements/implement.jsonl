@@ -1,0 +1,8 @@
+{"file":".trellis/spec/frontend/index.md","reason":"Locate frontend guidelines for shared comparison UI and download panel integration."}
+{"file":".trellis/spec/backend/index.md","reason":"Locate backend guidelines for export and audio services."}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"Preserve export scopes and exact platform/song identity across all boundaries."}
+{"file":".trellis/tasks/10-19-music-source-download/research/source-inventory.md","reason":"Source inventory evidence and actual LX compatibility differences."}
+{"file":".trellis/tasks/10-19-music-source-download/research/integration-surfaces.md","reason":"Shared files, source identity, API, release and test integration points."}
+{"file":".trellis/tasks/10-19-compare-group-export/research/export-contract.md","reason":"Group export contracts, backward compatibility and explicit shared-file handoff."}
+{"file":".trellis/tasks/10-19-playlist-enhancements/research/orchestration.md","reason":"Verified Herdr workspace, Pi identities, ownership and planning boundaries."}
+{"file":".trellis/tasks/10-19-playlist-enhancements/research/acceptance-matrix.md","reason":"Cross-child acceptance mappings, evidence requirements and implementation handoff gates."}
