@@ -1,5 +1,4 @@
-# Developer identity (local only)
-.developer
+# The developer identity is versioned by explicit project policy.
 
 # Current task pointer (each dev works on different task)
 .current-task
