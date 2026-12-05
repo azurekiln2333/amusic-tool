@@ -10,8 +10,9 @@
 - [x] Clone GitHub main into destination; privately preserve necessary ignored user data.
 - [x] Record cloud run IDs, tree equality, file hashes, no artifacts/secrets, branches and worktree inventory.
 - [x] Configure and hand off to new Herdr Codex/four Pi/watchdog.
-- [ ] Finish migration journal/task evidence; push, verify final checks, synchronize both checkouts.
+- [x] Finish migration evidence and synchronized green checkpoint; archive/journal delivery follows the same push/check/sync procedure.
 
 Local validation is limited to Git metadata, text and hash inspection. All tests/typechecks/build/package checks run in GitHub Actions. Use gh run list/view and gh pr checks. Inspect git status before each commit; stage only reviewed owned files. No AI trailers or artifact downloads.
+
 
 
