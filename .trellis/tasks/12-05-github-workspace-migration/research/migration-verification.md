@@ -46,3 +46,17 @@ Watchdog duty: preserve assignment and latest progress before /new, restore logi
 
 Final main CI, destination team findings, branch/worktree inventory, synchronization and deletion-safety verdict are recorded below when completed. The migration itself never deletes the old checkout.
 Documentation-policy commit cb8ad07831c54a5621ffbcd8e791f02c7bf47834 passed all three cloud jobs in run 47511020052. Independent read-only review confirmed all three documentation contradictions resolved.
+
+## Acceptance checkpoint and ownership contract
+
+The evidence commit 23fad8286d7d0ad2863f02f7aa59d1d060943c2e passed all three cloud jobs in run 47511319696. Both checkouts were fast-forwarded to it. File comparison covered all 345 tracked files: 339 raw matches, five newline-only differences, and one pending documentation-only correction to .trellis/workflow.md (removing an unsupported local-identity-path claim). No application differences were found. Private preservation was rechecked: 313/313 destination hashes match the manifest.
+
+The repository is PUBLIC; only main exists locally/remotely, and the open PR list is empty. Each clone has exactly its own primary worktree: D:/MyOtherNewProj/music_tool and E:/MyNewProjects/WebProjects/music-tool. There are zero extra linked or temporary migration worktrees. Inactive history bundle, patch and initial reports were moved intact to E:/MyNewProjects/Temp/ARecyclerBin/music-tool-migration-20261205. Active watchdog files, source/private manifests and the private safety snapshot remain in the live Temp directory while referenced by acceptance assignments.
+
+Destination Codex acknowledged the handoff and its read-only ownership boundary. Its model is gpt-6-astra ultra; four Pi workers are configured Sol/max, and the separate watchdog is DeepSeek/max. The old four completed Pi workers were restored to Sol/max. Destination acceptance workers encountered upstream/connection errors; their full assignments are retained for recovery. These duplicate acceptance reports are supplementary to the completed source/private/configuration/CI audits recorded above.
+
+The watchdog was renewed after exceeding 100 assistant turns. A new session was verified at 2026-12-05T10-53-44-310Z; old transcript and full assignment were saved under state/. Its live loop heartbeat advanced. The faulty global-patrol gate was corrected: patrol resumes Codex only; local watchdog owns Pi recovery. Pending terminal input must be cleared before slash commands, and a new session ID must be observed before assignment replay.
+
+After archive/journal push, root performs a final fast-forward and compares HEAD, Git trees, tracked contents, clean status and GitHub main, then waits for every final main job to succeed. Root sends the immutable final SHA/run to w9G:p1 and transfers repository writer ownership. Destination must preserve this completion record, keep migration-related review read-only, and wait for the next product assignment rather than restart the migration.
+
+Deletion decision: all valuable source and local-only user files are preserved in destination, with the public subset also in GitHub. Once the final synchronized SHA and green run are reported, the old checkout is redundant and may be removed by the user after closing its active terminals/processes. No old checkout, source file or user data is deleted by this migration.
