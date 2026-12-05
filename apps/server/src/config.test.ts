@@ -30,6 +30,8 @@ function clearRelatedEnv(): void {
     'RATE_LIMIT_MAX',
     'RATE_LIMIT_WINDOW_MS',
     'TRUST_PROXY',
+    'MUSIC_ENABLED',
+    'SOURCES_DIR',
   ]) {
     delete process.env[key];
   }
@@ -54,6 +56,12 @@ describe('loadConfig 默认值', () => {
     const config = loadConfig();
     expect(config.rateLimitEnabled).toBe(true);
     expect(config.trustProxy).toBe(false);
+  });
+
+  it('默认启用歌曲下载，并由服务定位音源目录', () => {
+    clearRelatedEnv();
+    expect(loadConfig().musicEnabled).toBe(true);
+    expect(loadConfig().musicSourcesDir).toBeUndefined();
   });
 });
 
@@ -97,6 +105,22 @@ describe('loadConfig 环境变量覆盖', () => {
     clearRelatedEnv();
     process.env.TRUST_PROXY = '1';
     expect(loadConfig().trustProxy).toBe(true);
+  });
+
+  it('可单独关闭音频能力，并传入去除空白后的音源目录', () => {
+    clearRelatedEnv();
+    process.env.MUSIC_ENABLED = '0';
+    process.env.SOURCES_DIR = '  D:/music/sources  ';
+    const config = loadConfig();
+    expect(config.musicEnabled).toBe(false);
+    expect(config.musicSourcesDir).toBe('D:/music/sources');
+    expect(config.rateLimitEnabled).toBe(true);
+  });
+
+  it('空白音源目录回退自动定位', () => {
+    clearRelatedEnv();
+    process.env.SOURCES_DIR = '   ';
+    expect(loadConfig().musicSourcesDir).toBeUndefined();
   });
 });
 

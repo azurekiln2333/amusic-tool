@@ -1,0 +1,8 @@
+{"file":".trellis/spec/frontend/index.md","reason":"Review frontend conventions and scope integration."}
+{"file":".trellis/spec/backend/index.md","reason":"Review backend conventions and service boundary compatibility."}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"Review shared event types, filter scopes, source identity and deployment flow."}
+{"file":".trellis/tasks/10-19-music-source-download/research/source-inventory.md","reason":"Do not mistake syntax or declared source capabilities for verified downloads."}
+{"file":".trellis/tasks/10-19-music-source-download/research/integration-surfaces.md","reason":"Check virtual lists, paired song versions, attachment streaming and release packaging."}
+{"file":".trellis/tasks/10-19-compare-group-export/research/export-contract.md","reason":"Check scope propagation, group contents, native form downloads and default-all compatibility."}
+{"file":".trellis/tasks/10-19-playlist-enhancements/research/orchestration.md","reason":"Check verified workspace and explicit handoff between the three right-side Pi agents."}
+{"file":".trellis/tasks/10-19-playlist-enhancements/research/acceptance-matrix.md","reason":"Require real export, runtime, streaming, browser and release evidence for final integration."}

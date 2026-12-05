@@ -1,37 +1,73 @@
-# ===== 依赖与构建产物 =====
+# Dependencies and generated output
 node_modules/
 dist/
 release/
+cloud-artifacts/
 .vite/
 *.tsbuildinfo
+coverage/
+.cache/
+**/__pycache__/
+*.pyc
 
-# ===== 环境与本地配置 =====
+# Environment and machine-local configuration
 .env
 .env.*
 !.env.example
 *.local
+*.local.json
+*.local.toml
 
-# ===== 日志与缓存 =====
+# Private source scripts and raw source research stay on the local machine.
+/music-sources/
+/sources/
+/音源接口/
+/.trellis/tasks/10-19-music-source-download/research/
+
+# Logs, editor state and operating-system files
 *.log
 npm-debug.log*
 pnpm-debug.log*
-coverage/
-.cache/
-
-# ===== 编辑器与系统 =====
 .DS_Store
 Thumbs.db
 .idea/
 *.swp
 
-# ===== AI 工具脚手架 =====
-# 这些目录由 `trellis init` 等命令按各家工具生成，内容为同一套 skills 的重复副本，
-# 属于本地开发环境配置而非项目代码，且可随时重新生成。
-# 项目自身的知识与任务记录在 .trellis/ 下（那个目录是要提交的）。
-.agents/
-.claude/
-.codex/
+# Track portable Claude, Codex and Pi scaffolding; ignore unknown local state.
+.agents/*
+!.agents/skills/
+.claude/*
+!.claude/agents/
+!.claude/commands/
+!.claude/hooks/
+!.claude/skills/
+!.claude/settings.json
+.codex/*
+!.codex/agents/
+!.codex/hooks/
+!.codex/hooks.json
+!.codex/config.toml
+.pi/*
+!.pi/agents/
+!.pi/extensions/
+!.pi/prompts/
+!.pi/settings.json
+
+# Other local agent configurations are privately preserved during migration.
 .cursor/
-.pi/
 .trae/
 .zcode/
+
+# Runtime state and credentials must remain private, including nested files.
+**/sessions/
+**/logs/
+**/auth.json
+**/credentials.json
+.agent-log
+.session-id
+.ralph-state.json
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.key

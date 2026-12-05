@@ -13,6 +13,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/* MD3 shape scale, Google material-web v0_192 system shape tokens. */
+:root {
+  --md-sys-shape-corner-none: 0px;
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 9999px;
+}
+
 /* ---------- 基础排版 ---------- */
 
 html {
@@ -63,7 +74,7 @@ h6 {
   background-color: #c1c6d7;
   border: 3px solid transparent;
   background-clip: content-box;
-  border-radius: 0.125rem;
+  border-radius: var(--md-sys-shape-corner-full);
 }
 
 .scroll-thin::-webkit-scrollbar-thumb:hover {
@@ -183,9 +194,7 @@ h6 {
   background-color: #1e293b;
 }
 
-/* 圆角使用对齐说明：
-   DEFAULT 0.125rem / lg 0.25rem / xl 0.5rem —— 已在 tailwind.config.ts 定义。
-   本项目不使用胶囊形态的圆角工具类（主站虽定义了 full=0.75rem，但这里刻意不采用）。 */
+/* Shapes are role-based Tailwind utilities backed by the shared MD3 tokens above. */
 
 /* 焦点可见性（键盘可达性） */
 :focus-visible {

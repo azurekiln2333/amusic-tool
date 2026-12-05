@@ -36,7 +36,7 @@ const THEME_OPTIONS: ReadonlyArray<{
       <!-- 品牌：线性 SVG 标记 + Manrope 标题 -->
       <div class="flex items-center gap-2.5">
         <span
-          class="flex h-7 w-7 items-center justify-center rounded border border-outline-variant text-primary"
+          class="flex h-7 w-7 items-center justify-center rounded-chip border border-outline-variant text-primary"
         >
           <UiIcon name="music" :size="15" />
         </span>
@@ -51,7 +51,7 @@ const THEME_OPTIONS: ReadonlyArray<{
       <div class="flex items-center gap-2">
         <button
           type="button"
-          class="inline-flex h-8 items-center gap-1.5 rounded border border-outline-variant px-2.5 font-body text-[12px] text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface"
+          class="inline-flex h-8 items-center gap-1.5 rounded-button border border-outline-variant px-2.5 font-body text-[12px] text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface"
           @click="emit('reset')"
         >
           <UiIcon name="refresh" :size="13" />
@@ -60,7 +60,7 @@ const THEME_OPTIONS: ReadonlyArray<{
 
         <!-- 主题切换：分段控件 -->
         <div
-          class="inline-flex overflow-hidden rounded border border-outline-variant"
+          class="inline-flex overflow-hidden rounded-segmented border border-outline-variant"
           role="radiogroup"
           aria-label="外观主题"
         >

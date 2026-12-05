@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { compare } from '@music-tool/shared';
-import type { CompareResult, MatchMode, Playlist } from '@music-tool/shared';
+import type { CompareExportScope, CompareResult, MatchMode, Playlist } from '@music-tool/shared';
 
 import { getAdapterByPlatform } from '../adapters/registry.js';
 import { badRequest } from '../errors.js';
@@ -115,11 +115,45 @@ function parseFormat(query: { format?: string }): 'csv' | 'xlsx' {
   throw badRequest(`不支持的导出格式「${String(format)}」，仅支持 csv 或 xlsx`);
 }
 
-/** 构造比对导出的文件名 */
-function buildCompareFilename(a: Playlist, b: Playlist, extension: string): string {
+/** 支持的导出范围（与 @music-tool/shared 的 CompareExportScope 对齐） */
+const EXPORT_SCOPES: readonly CompareExportScope[] = ['all', 'both', 'onlyA', 'onlyB'];
+
+/**
+ * 从查询串解析导出范围，默认 all（向后兼容旧的「只传 format」URL）。
+ *
+ * 只把 `undefined` 当成 all；空串 `''` 视为非法并返回 400 ——
+ * 避免前端拼串 bug 被静默回退成全部导出。
+ * 调用点必须在 runCompare() 之前执行，保证非法范围不触发任何抓取。
+ */
+function parseScope(query: { scope?: string }): CompareExportScope {
+  const scope = query.scope;
+  if (scope === undefined) {
+    return 'all';
+  }
+  if (!EXPORT_SCOPES.includes(scope as CompareExportScope)) {
+    throw badRequest(`不支持的导出范围「${String(scope)}」，仅支持 all / both / onlyA / onlyB`);
+  }
+  return scope as CompareExportScope;
+}
+
+/** 范围 → 文件名后缀；all 保持历史无后缀形式 */
+const SCOPE_FILENAME_SUFFIX: Record<CompareExportScope, string> = {
+  all: '',
+  both: '-交集',
+  onlyA: '-仅A',
+  onlyB: '-仅B',
+};
+
+/** 构造比对导出的文件名（scope 非 all 时追加可辨认的分组后缀） */
+function buildCompareFilename(
+  a: Playlist,
+  b: Playlist,
+  extension: string,
+  scope: CompareExportScope,
+): string {
   const sanitize = (name: string): string =>
     name.replace(/[\\/:*?"<>|\r\n]/g, '_').trim() || 'playlist';
-  return `比对-${sanitize(a.name)}-vs-${sanitize(b.name)}.${extension}`;
+  return `比对-${sanitize(a.name)}-vs-${sanitize(b.name)}${SCOPE_FILENAME_SUFFIX[scope]}.${extension}`;
 }
 
 export interface CompareRoutesDeps {
@@ -166,28 +200,33 @@ export async function registerCompareRoutes(
     },
   );
 
-  /** 导出比对结果（额外带「状态」列，R2.4） */
+  /** 导出比对结果（额外带「状态」列，R2.4；scope 选择分组） */
   app.post(
     '/api/compare/export',
     async (
-      request: FastifyRequest<{ Body: CompareBody; Querystring: { format?: string } }>,
+      request: FastifyRequest<{
+        Body: CompareBody;
+        Querystring: { format?: string; scope?: string };
+      }>,
       reply: FastifyReply,
     ) => {
       const refs = parseRefs(parseCompareBody(request.body));
+      // format / scope 校验必须在抓取之前：非法参数不触发任何歌单服务调用
       const format = parseFormat(request.query);
+      const scope = parseScope(request.query);
       const { result, a, b } = await runCompare(service, refs);
 
-      const filename = buildCompareFilename(a, b, format);
+      const filename = buildCompareFilename(a, b, format, scope);
       const disposition = buildContentDisposition(filename);
 
       if (format === 'csv') {
         return reply
           .header('Content-Type', 'text/csv; charset=utf-8')
           .header('Content-Disposition', disposition)
-          .send(compareToCsv(result));
+          .send(compareToCsv(result, scope));
       }
 
-      const buffer = await compareToXlsx(result);
+      const buffer = await compareToXlsx(result, scope);
       return reply
         .header(
           'Content-Type',

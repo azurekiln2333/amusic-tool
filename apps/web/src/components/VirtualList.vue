@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import type { Song } from '@music-tool/shared';
+import type { DownloadSide, MusicDownloadTarget, Platform, Song } from '@music-tool/shared';
+import { makeDownloadTarget } from '@music-tool/shared';
+import SongDownloadButton from './SongDownloadButton.vue';
 
 import UiIcon from './UiIcon.vue';
 import { formatDuration, useVirtualWindow } from '@/composables/useVirtualWindow';
@@ -19,6 +21,7 @@ import { formatDuration, useVirtualWindow } from '@/composables/useVirtualWindow
 
 /** 合并表格的一行（由 CompareView 组装，含状态列） */
 export interface StatusRow {
+  downloadTargets?: MusicDownloadTarget[];
   key: string;
   status: 'both' | 'onlyA' | 'onlyB';
   statusLabel: string;
@@ -28,12 +31,16 @@ export interface StatusRow {
   artist: string;
   album: string;
   duration: number;
+  durationLabel?: string;
 }
 
 const props = withDefaults(
   defineProps<{
     /** 单曲目列表模式的数据 */
     songs?: Song[];
+    platform?: Platform;
+    playlistId?: string;
+    side?: DownloadSide;
     /** 合并表格模式的数据（优先于 songs） */
     rows?: StatusRow[];
     /** 是否渲染「状态」列 */
@@ -59,12 +66,14 @@ const HEADER_HEIGHT = 33;
 
 /** 统一成「行视图模型」，让两种数据形态走同一套渲染分支 */
 interface ViewRow {
+  downloadTargets: MusicDownloadTarget[];
   key: string;
   index: number;
   title: string;
   artist: string;
   album: string;
   duration: number;
+  durationLabel?: string;
   statusLabel: string;
   accent: boolean;
 }
@@ -75,17 +84,20 @@ const viewRows = computed<ViewRow[]>(() => {
   if (props.showStatus) {
     return props.rows.map((row) => ({
       key: row.key,
+      downloadTargets: row.downloadTargets ?? [],
       index: row.index,
       title: row.title,
       artist: row.artist,
       album: row.album,
       duration: row.duration,
+      durationLabel: row.durationLabel,
       statusLabel: row.statusLabel,
       accent: row.accent,
     }));
   }
   return props.songs.map((song) => ({
     key: `${song.id}:${String(song.index)}`,
+    downloadTargets: props.platform === undefined ? [] : [makeDownloadTarget(song, props.platform, { playlistId: props.playlistId, side: props.side })],
     index: song.index,
     title: song.title,
     artist: song.artists.join(' / '),
@@ -122,7 +134,7 @@ const visibleRows = computed<ViewRow[]>(() => {
 });
 
 /** 合并模式的列数（含状态列） */
-const columnCount = computed<number>(() => (isMergeMode.value ? 6 : 5));
+const columnCount = computed<number>(() => (isMergeMode.value ? 7 : 6));
 </script>
 
 <template>
@@ -149,6 +161,7 @@ const columnCount = computed<number>(() => (isMergeMode.value ? 6 : 5));
             <col style="width: 28%" />
             <col style="width: 70px" />
           </template>
+          <col style="width: 92px" />
         </colgroup>
 
         <thead class="sticky top-0 z-10">
@@ -161,6 +174,7 @@ const columnCount = computed<number>(() => (isMergeMode.value ? 6 : 5));
             <th class="border-b border-outline-variant px-3 py-2 font-medium">歌手</th>
             <th class="border-b border-outline-variant px-3 py-2 font-medium">专辑</th>
             <th class="border-b border-outline-variant px-3 py-2 text-right font-medium">时长</th>
+            <th class="border-b border-outline-variant px-1 py-2 font-medium">音频下载</th>
           </tr>
         </thead>
 
@@ -207,8 +221,16 @@ const columnCount = computed<number>(() => (isMergeMode.value ? 6 : 5));
             <td class="truncate px-3 py-0 text-[13px] text-secondary" :title="row.album">
               {{ row.album }}
             </td>
-            <td class="px-3 py-0 text-right font-body text-[12px] tabular-nums text-secondary">
-              {{ formatDuration(row.duration) }}
+            <td class="truncate px-3 py-0 text-right font-body text-[12px] tabular-nums text-secondary" :title="row.durationLabel">
+              {{ row.durationLabel ?? formatDuration(row.duration) }}
+            </td>
+            <td class="whitespace-nowrap px-1 py-0">
+              <SongDownloadButton
+                v-for="target in row.downloadTargets"
+                :key="`${target.side}:${target.platform}:${target.songId}:${target.index}`"
+                :target="target"
+                :label="target.side"
+              />
             </td>
           </tr>
 

@@ -33,3 +33,13 @@ pnpm-lock.yaml -diff linguist-generated
 # picking either side (task state lives in task.json, not index.md). See
 # .trellis/spec/cli/backend/directory-structure.md for details.
 .trellis/workspace/*/journal-*.md merge=union
+
+# 私有音源及其本地诊断不进入源码归档。
+music-sources export-ignore
+music-sources/** export-ignore
+sources export-ignore
+sources/** export-ignore
+音源接口 export-ignore
+音源接口/** export-ignore
+.trellis/tasks/10-19-music-source-download/research export-ignore
+.trellis/tasks/10-19-music-source-download/research/** export-ignore

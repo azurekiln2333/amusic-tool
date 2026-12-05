@@ -4,7 +4,10 @@ import {
   AppError,
   badRequest,
   emptyPlaylist,
+  downloadExpired,
+  invalidAudio,
   isAppError,
+  musicUnavailable,
   playlistNotFound,
   toErrorResponse,
   truncatedResult,
@@ -27,6 +30,10 @@ describe('错误码到 HTTP 状态码映射', () => {
     [upstreamRateLimited(), 429, 'UPSTREAM_RATE_LIMITED'],
     [upstreamError('x'), 502, 'UPSTREAM_ERROR'],
     [truncatedResult(), 502, 'TRUNCATED_RESULT'],
+    [musicUnavailable(), 503, 'MUSIC_UNAVAILABLE'],
+    [downloadExpired(), 410, 'DOWNLOAD_EXPIRED'],
+    [invalidAudio(), 502, 'INVALID_AUDIO'],
+    [new AppError('ASSET_NOT_FOUND', '该歌曲暂无歌词'), 404, 'ASSET_NOT_FOUND'],
   ];
 
   for (const [error, statusCode, code] of cases) {
@@ -47,6 +54,9 @@ describe('中文可读 message', () => {
       upstreamRateLimited(),
       truncatedResult(),
       badRequest('参数错误'),
+      musicUnavailable(),
+      downloadExpired(),
+      invalidAudio(),
     ];
     for (const error of errors) {
       expect(/[\u4e00-\u9fff]/.test(error.message)).toBe(true);
@@ -92,5 +102,15 @@ describe('toErrorResponse', () => {
     // 内部堆栈信息绝不能出现在响应里
     expect(body.error.message).not.toContain('ECONNRESET');
     expect(body.error.message).not.toContain('/secret/path');
+  });
+
+  it('音源错误只返回公开文案，不泄露签名地址或凭据', () => {
+    const detail = 'https://source.example/audio?token=private-token';
+    for (const error of [musicUnavailable(detail), invalidAudio(detail)]) {
+      const { body } = toErrorResponse(error);
+      expect(JSON.stringify(body)).not.toContain('private-token');
+      expect(JSON.stringify(body)).not.toContain('source.example');
+    }
+    expect(toErrorResponse(downloadExpired()).statusCode).toBe(410);
   });
 });

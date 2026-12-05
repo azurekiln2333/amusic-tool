@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import type { MatchedPair } from '@music-tool/shared';
+import type { MatchedPair, Playlist } from '@music-tool/shared';
+import { makeDownloadTarget } from '@music-tool/shared';
+import SongDownloadButton from './SongDownloadButton.vue';
 
 import { formatDuration, useVirtualWindow } from '@/composables/useVirtualWindow';
 
@@ -18,6 +20,8 @@ import { formatDuration, useVirtualWindow } from '@/composables/useVirtualWindow
 const props = withDefaults(
   defineProps<{
     pairs: MatchedPair[];
+    playlistA: Pick<Playlist, 'platform' | 'id'>;
+    playlistB: Pick<Playlist, 'platform' | 'id'>;
     height?: number;
     rowHeight?: number;
     overscan?: number;
@@ -74,6 +78,7 @@ function durationDiffers(pair: MatchedPair): boolean {
           <col style="width: 27%" />
           <col style="width: 27%" />
           <col />
+          <col style="width: 92px" />
         </colgroup>
 
         <thead class="sticky top-0 z-10">
@@ -83,6 +88,7 @@ function durationDiffers(pair: MatchedPair): boolean {
               A 侧
             </th>
             <th class="border-b border-outline-variant/20 px-3 py-0.5 font-medium">B 侧</th>
+            <th class="border-b border-outline-variant/20 px-1 py-0.5 font-medium">音频</th>
           </tr>
           <tr class="h-8 bg-surface-container-low text-[11px] uppercase tracking-wide text-secondary">
             <th class="border-b border-outline-variant px-3 py-2 font-medium">#</th>
@@ -91,17 +97,18 @@ function durationDiffers(pair: MatchedPair): boolean {
             <th class="border-b border-outline-variant px-3 py-2 font-medium">
               B 侧专辑 / 时长
             </th>
+            <th class="border-b border-outline-variant px-1 py-2 font-medium">下载 A / B</th>
           </tr>
         </thead>
 
         <tbody>
           <tr v-if="topSpacerHeight > 0" aria-hidden="true">
-            <td colspan="4" :style="{ height: `${topSpacerHeight}px`, padding: 0 }" />
+            <td colspan="5" :style="{ height: `${topSpacerHeight}px`, padding: 0 }" />
           </tr>
 
           <tr
             v-for="row in visibleRows"
-            :key="`${row.pair.key}:${row.pair.a.id}`"
+            :key="`${row.pair.key}:${row.pair.a.id}:${row.pair.a.index}:${row.pair.b.index}`"
             class="border-b border-outline-variant/20 hover:bg-surface-container-low"
             :style="{ height: `${rowHeight}px` }"
           >
@@ -125,9 +132,12 @@ function durationDiffers(pair: MatchedPair): boolean {
               {{ row.pair.a.album }}
             </td>
 
-            <!-- B 侧：专辑 + 时长（曲名/歌手与 A 侧在匹配规则下等价，此处突出差异项） -->
+            <!-- 宽松匹配允许不同歌手，B 侧独立展示原始版本。 -->
             <td class="px-3 py-0">
-              <p class="truncate text-[12px] text-secondary" :title="row.pair.b.album">
+              <p class="truncate text-[12px] text-on-surface" :title="`${row.pair.b.title} · ${row.pair.b.artists.join(' / ')}`">
+                {{ row.pair.b.title }} · {{ row.pair.b.artists.join(' / ') }}
+              </p>
+              <p class="truncate text-[11px] text-secondary" :title="row.pair.b.album">
                 {{ row.pair.b.album }}
                 <span
                   class="tabular-nums"
@@ -142,14 +152,18 @@ function durationDiffers(pair: MatchedPair): boolean {
                 </span>
               </p>
             </td>
+            <td class="whitespace-nowrap px-1 py-0">
+              <SongDownloadButton :target="makeDownloadTarget(row.pair.a, playlistA.platform, { playlistId: playlistA.id, side: 'A' })" label="A" />
+              <SongDownloadButton :target="makeDownloadTarget(row.pair.b, playlistB.platform, { playlistId: playlistB.id, side: 'B' })" label="B" />
+            </td>
           </tr>
 
           <tr v-if="bottomSpacerHeight > 0" aria-hidden="true">
-            <td colspan="4" :style="{ height: `${bottomSpacerHeight}px`, padding: 0 }" />
+            <td colspan="5" :style="{ height: `${bottomSpacerHeight}px`, padding: 0 }" />
           </tr>
 
           <tr v-if="total === 0">
-            <td colspan="4" class="px-3 py-10 text-center text-[13px] text-secondary">
+            <td colspan="5" class="px-3 py-10 text-center text-[13px] text-secondary">
               两个歌单没有共同曲目
             </td>
           </tr>

@@ -1,0 +1,12 @@
+{"file": ".trellis/tasks/10-19-compare-group-export/research/export-contract.md", "reason": "本研究产物：现状 file:line 证据、范围契约、行选择表、文件名规则与完整测试矩阵"}
+{"file": ".trellis/tasks/10-19-music-source-download/research/integration-surfaces.md", "reason": "兄弟任务的集成点研究，用于确认共享前端事件的共存边界与下载入口不会与本导出事件互串"}
+{"file": ".trellis/tasks/10-19-playlist-enhancements/research/orchestration.md", "reason": "已核实的 Herdr 会话、共享文件所有权和明确交接顺序"}
+{"file": ".trellis/spec/backend/index.md", "reason": "后端分层与目录规范入口，确定路由与导出器改动落点"}
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "非法 scope 必须返回统一错误体与 BAD_REQUEST 400 的规范"}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "后端测试与质量门要求，导出器与路由改动的检查依据"}
+{"file": ".trellis/spec/frontend/index.md", "reason": "前端分层与目录规范入口，确定 CompareView/HomeView/client 改动边界"}
+{"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "组件与插槽约定：三区卡片导出入口需通过 UiCard actions 插槽实现"}
+{"file": ".trellis/spec/frontend/type-safety.md", "reason": "事件载荷与 API 签名必须使用 shared 的联合类型而非散落字符串字面量"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "前端质量门：无测试运行器时以类型检查与手测为准，不新增框架"}
+{"file": ".trellis/spec/guides/cross-layer-thinking-guide.md", "reason": "跨层指南：范围需在 shared 定义一次并贯通组件-客户端-路由-导出器，校验只发生一次"}
+{"file": ".trellis/spec/guides/code-reuse-thinking-guide.md", "reason": "复用指南：共享导出实现而非在前后端各写一份范围逻辑"}

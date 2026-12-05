@@ -16,18 +16,25 @@
  *   ├── server/               ← 后端编译产物
  *   ├── node_modules/         ← 生产依赖（由 npm 安装）
  *   ├── web/                  ← 前端构建产物
+ *   ├── sources/              ← 普通构建为空，自用构建才放私有音源
  *   └── 部署说明.txt
  *
- * 用法：node scripts/package-release.mjs
+ * 用法：pnpm build（不含私有音源）；pnpm build:private（自用部署）
  */
 
 import { execSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const releaseDir = join(root, 'release');
+const args = process.argv.slice(2).filter((arg) => arg !== '--');
+if (args.some((arg) => arg !== '--with-sources')) {
+  throw new Error('未知打包参数；私有部署请使用 pnpm build:private');
+}
+const includeSources = args.includes('--with-sources');
+const sourceRoot = resolve(process.env.SOURCES_DIR?.trim() || join(root, 'music-sources'));
 
 /** 执行命令并在失败时终止 */
 function run(command, cwd = root) {
@@ -54,7 +61,10 @@ step('校验构建产物');
 const required = [
   ['packages/shared/dist/index.js', '共享层产物'],
   ['apps/server/dist/main.js', '后端入口'],
+  ['apps/server/dist/sources/guest-host.mjs', '音源运行时'],
+  ['apps/server/dist/sources/guest-prelude.mjs', '音源运行环境'],
   ['apps/web/dist/index.html', '前端首页'],
+  ['apps/web/dist/robots.txt', '爬虫配置'],
 ];
 for (const [rel, label] of required) {
   if (!existsSync(join(root, rel))) {
@@ -66,25 +76,63 @@ for (const [rel, label] of required) {
   console.log(`  ✓ ${label.padEnd(12)} ${rel} (${size} B)`);
 }
 
+// 公开构建不读取本地音源；只有显式自用构建才检查并打包私有文件。
+let sourceManifest = [];
+if (includeSources) {
+  const { SOURCE_MANIFEST, findMissingSources } = await import(
+    pathToFileURL(join(root, 'apps/server/dist/sources/manifest.js')).href
+  );
+  const missingSources = findMissingSources(sourceRoot);
+  if (missingSources.length > 0) {
+    throw new Error(`缺少自用音源脚本：${missingSources.map((entry) => entry.relativePath).join('、')}`);
+  }
+  sourceManifest = SOURCE_MANIFEST;
+}
+
 // ---------------------------------------------------------------------------
 // 3. 组装 release/
 // ---------------------------------------------------------------------------
 step('组装 release 目录');
-rmSync(releaseDir, { recursive: true, force: true });
+// 仅重建本脚本生成的子目录，保留已安装依赖、本地配置及其他用户文件。
+const generatedDirectories = ['server', 'web', 'shared', 'sources'].map((name) => join(releaseDir, name));
+for (const target of [releaseDir, ...generatedDirectories]) {
+  const resolved = existsSync(target) ? realpathSync(target) : resolve(target);
+  const fromRoot = relative(root, resolved);
+  if (fromRoot === '' || fromRoot.startsWith('..') || isAbsolute(fromRoot)
+    || (existsSync(target) && lstatSync(target).isSymbolicLink())) {
+    throw new Error(`拒绝清理异常发布路径：${target}`);
+  }
+}
 mkdirSync(releaseDir, { recursive: true });
+for (const target of generatedDirectories) {
+  rmSync(target, { recursive: true, force: true });
+}
 
 /** 复制目录内容（不含源目录本身的多余层级） */
-function copyDir(from, to, { filter } = {}) {
+function copyDir(from, to) {
   cpSync(join(root, from), join(releaseDir, to), {
     recursive: true,
-    filter: (src) => (filter ? filter(src) : true),
   });
 }
 
 // 后端产物 + 共享层产物（保持 node_modules/@music-tool/shared 的路径预期）
 copyDir('apps/server/dist', 'server');
-copyDir('apps/server/start.mjs', 'start.mjs');
 copyDir('apps/web/dist', 'web');
+
+// 只提取清单中的脚本，英文路径固定，原始内容逐文件校验。
+mkdirSync(join(releaseDir, 'sources'), { recursive: true });
+for (const entry of sourceManifest) {
+  const source = join(sourceRoot, entry.relativePath);
+  const destination = join(releaseDir, 'sources', entry.relativePath);
+  mkdirSync(dirname(destination), { recursive: true });
+  cpSync(source, destination);
+  if (!readFileSync(source).equals(readFileSync(destination))) {
+    throw new Error(`音源复制校验失败：${entry.relativePath}`);
+  }
+}
+console.log(includeSources
+  ? `  自用包：包含 ${sourceManifest.length} 个私有音源，副本与原文件字节一致；请勿公开发布此包`
+  : '  公开包：不包含私有音源脚本');
 
 // 共享层：作为 file: 依赖声明，由 npm 自己安装到 node_modules
 //
@@ -126,7 +174,7 @@ const releasePkg = {
   version: serverPkg.version,
   private: true,
   type: 'module',
-  description: '跨平台歌单比对工具（生产运行包）',
+  description: includeSources ? '跨平台歌单比对工具（含私有音源的自用运行包）' : '跨平台歌单比对工具（不含音源脚本的运行包）',
   main: './server/main.js',
   scripts: {
     start: 'node start.mjs',
@@ -173,6 +221,7 @@ const startScript =
     '',
     '// 指定前端产物位置：发布包布局下是 ./web，与源码树的相对位置不同',
     "process.env.WEB_DIST = process.env.WEB_DIST || join(here, 'web');",
+    "process.env.SOURCES_DIR = process.env.SOURCES_DIR?.trim() || join(here, 'sources');",
     '',
     "process.env.HOST = process.env.HOST?.trim() || '0.0.0.0';",
     "if (process.env.TRUST_PROXY === undefined || process.env.TRUST_PROXY.trim() === '') {",
@@ -191,7 +240,10 @@ step('生成部署说明');
 const readme = `跨平台歌单比对工具 — 生产运行包
 ================================================
 
-这个目录是**本地构建好**的产物，服务器上不需要 pnpm、不需要构建。
+这是 pnpm ${includeSources ? 'build:private' : 'build'} 生成的部署目录。
+${includeSources ? '本包包含私有音源，仅用于自用服务器部署，不要上传公开仓库或公开 Release。' : '本包不包含音源脚本；音频下载需另行通过 SOURCES_DIR 接入本地私有音源。'}
+部署到自己的服务器时，上传本目录全部内容即可。
+apps/ 与 packages/ 是源码目录，不需要上传；服务器上不需要 pnpm、不需要构建。
 
 【第一步】安装生产依赖
 
@@ -236,6 +288,8 @@ const readme = `跨平台歌单比对工具 — 生产运行包
     CACHE_TTL_MS            上游结果缓存毫秒，默认 7200000（2 小时）
     CACHE_MAX_ENTRIES       缓存条目上限，默认 20
     RATE_LIMIT_ENABLED      设为 0 关闭限流
+    MUSIC_ENABLED           设为 0 关闭音频、封面和歌词下载，歌单和表格功能保留
+    SOURCES_DIR             音源脚本目录，默认本发布包的 sources/
 
 【排查】
 
@@ -284,10 +338,12 @@ function dirSize(dir) {
 }
 
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
-console.log(`  输出目录: release/`);
+console.log(`  唯一部署目录: ${releaseDir}`);
 console.log(`  server/     ${kb(dirSize(join(releaseDir, 'server')))}`);
 console.log(`  web/        ${kb(dirSize(join(releaseDir, 'web')))}`);
 console.log(`  shared/     ${kb(dirSize(join(releaseDir, 'shared')))}`);
+console.log(`  sources/    ${kb(dirSize(join(releaseDir, 'sources')))}`);
 console.log('');
 console.log('  下一步：把整个 release/ 目录上传到服务器，然后按「部署说明.txt」操作。');
+console.log('  apps/ 与 packages/ 是源码目录，其中的 dist/ 是构建中间产物，无需选择或上传。');
 console.log('');

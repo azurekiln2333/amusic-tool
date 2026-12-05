@@ -8,6 +8,7 @@ import {
   UTF8_BOM,
   buildContentDisposition,
   compareToCsv,
+  compareToXlsx,
   formatDuration,
   playlistToCsv,
   playlistToXlsx,
@@ -150,5 +151,206 @@ describe('buildContentDisposition', () => {
     expect(header).toContain("filename*=UTF-8''");
     // 中文必须被百分号编码，不能出现在 ASCII 回退段里
     expect(header).toContain(encodeURIComponent('新建歌单-qq-9792143213.csv'));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 分组范围（scope）
+// ---------------------------------------------------------------------------
+
+/** both=2 / onlyA=1 / onlyB=1 的固定双子：四范围行数各不相同，断言不会含糊 */
+function scopedResult() {
+  const a = makePlaylist([
+    song({ index: 1, title: '共同一' }),
+    song({ index: 2, title: '共同二' }),
+    song({ index: 3, title: '仅A曲' }),
+  ]);
+  const b: Playlist = {
+    ...makePlaylist([
+      song({ index: 1, title: '共同一' }),
+      song({ index: 2, title: '共同二' }),
+      song({ index: 3, title: '仅B曲' }),
+    ]),
+    platform: 'netease',
+  };
+  return compare(a, b, 'standard');
+}
+
+/** 去掉 BOM 并按 CRLF 拆行 */
+function csvLines(csv: string): string[] {
+  return csv.replace(UTF8_BOM, '').trim().split('\r\n');
+}
+
+/** 读回 XLSX 的「比对结果」工作表 */
+async function readCompareSheet(buffer: Buffer) {
+  const workbook = new ExcelJS.Workbook();
+  const loadable = buffer as unknown as Parameters<typeof workbook.xlsx.load>[0];
+  await workbook.xlsx.load(loadable);
+  return workbook.getWorksheet('比对结果');
+}
+
+describe('compareToCsv 分组范围（scope）', () => {
+  it('固定子数据符合预期（both=2 / onlyA=1 / onlyB=1）', () => {
+    expect(scopedResult().stats).toMatchObject({ both: 2, onlyA: 1, onlyB: 1 });
+  });
+
+  it('省略 scope 与显式 all 完全一致（向后兼容）', () => {
+    const result = scopedResult();
+    expect(compareToCsv(result)).toBe(compareToCsv(result, 'all'));
+  });
+
+  it('all 输出三组：2*both + onlyA + onlyB 数据行', () => {
+    const lines = csvLines(compareToCsv(scopedResult(), 'all'));
+    expect(lines).toHaveLength(1 + 2 * 2 + 1 + 1);
+    expect(lines[1]?.startsWith('交集,A,')).toBe(true);
+    expect(lines[2]?.startsWith('交集,B,')).toBe(true);
+  });
+
+  it('both 只输出交集，且保留 A/B 双行与来源标识', () => {
+    const result = scopedResult();
+    const body = csvLines(compareToCsv(result, 'both')).slice(1);
+    expect(body).toHaveLength(2 * 2);
+    expect(body.every((line) => line.startsWith('交集,'))).toBe(true);
+    expect(body.map((line) => line.split(',')[1])).toEqual(['A', 'B', 'A', 'B']);
+    expect(compareToCsv(result, 'both')).not.toContain('仅A有');
+    expect(compareToCsv(result, 'both')).not.toContain('仅B有');
+  });
+
+  it('onlyA 只输出仅A 行，状态与来源正确', () => {
+    const result = scopedResult();
+    const lines = csvLines(compareToCsv(result, 'onlyA'));
+    expect(lines).toHaveLength(1 + 1);
+    expect(lines[1]?.startsWith('仅A有,A,')).toBe(true);
+    expect(compareToCsv(result, 'onlyA')).not.toContain('交集');
+    expect(compareToCsv(result, 'onlyA')).not.toContain('仅B有');
+  });
+
+  it('onlyB 只输出仅B 行，状态与来源正确', () => {
+    const result = scopedResult();
+    const lines = csvLines(compareToCsv(result, 'onlyB'));
+    expect(lines).toHaveLength(1 + 1);
+    expect(lines[1]?.startsWith('仅B有,B,')).toBe(true);
+    expect(compareToCsv(result, 'onlyB')).not.toContain('交集');
+    expect(compareToCsv(result, 'onlyB')).not.toContain('仅A有');
+  });
+
+  it('scoped 导出仍以 UTF-8 BOM 开头', () => {
+    const result = scopedResult();
+    expect(compareToCsv(result, 'onlyA').startsWith(UTF8_BOM)).toBe(true);
+    expect(compareToCsv(result, 'onlyB').codePointAt(0)).toBe(0xfeff);
+  });
+
+  it('表头恒为 10 列（scoped 不改变列结构）', () => {
+    const header = csvLines(compareToCsv(scopedResult(), 'onlyA'))[0];
+    expect(header).toBe('状态,来源,序号,曲名,歌手,专辑,时长,时长(格式化),平台,歌曲ID');
+  });
+
+  it('空分组只输出表头，不混入其他组', () => {
+    const a = makePlaylist([song({ index: 1, title: '共同曲' })]);
+    const b: Playlist = {
+      ...makePlaylist([song({ index: 1, title: '共同曲' })]),
+      platform: 'netease',
+    };
+    const result = compare(a, b, 'standard'); // both=1, onlyA=0, onlyB=0
+
+    const linesA = csvLines(compareToCsv(result, 'onlyA'));
+    expect(linesA).toHaveLength(1);
+    expect(linesA[0]?.startsWith('状态,来源,')).toBe(true);
+    expect(compareToCsv(result, 'onlyA')).not.toContain('共同曲');
+
+    const linesB = csvLines(compareToCsv(result, 'onlyB'));
+    expect(linesB).toHaveLength(1);
+    expect(compareToCsv(result, 'onlyB')).not.toContain('共同曲');
+  });
+
+  it('交集为空而两侧独有非空时，both 分组只输出表头且不泄漏独有数据', () => {
+    const a = makePlaylist([song({ index: 1, title: '仅A曲' })]);
+    const b: Playlist = {
+      ...makePlaylist([song({ index: 1, title: '仅B曲' })]),
+      platform: 'netease',
+    };
+    const result = compare(a, b, 'standard'); // both=0, onlyA=1, onlyB=1
+    expect(result.stats).toMatchObject({ both: 0, onlyA: 1, onlyB: 1 });
+
+    const lines = csvLines(compareToCsv(result, 'both'));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.startsWith('状态,来源,')).toBe(true);
+    expect(compareToCsv(result, 'both')).not.toContain('仅A曲');
+    expect(compareToCsv(result, 'both')).not.toContain('仅B曲');
+    expect(compareToCsv(result, 'both')).not.toContain('仅A有');
+    expect(compareToCsv(result, 'both')).not.toContain('仅B有');
+  });
+
+  it('公式中和在 scoped 导出下仍生效', () => {
+    const a = makePlaylist([
+      song({ index: 1, title: '=cmd|calc' }),
+      song({ index: 2, title: '仅A曲' }),
+    ]);
+    const b: Playlist = {
+      ...makePlaylist([song({ index: 1, title: '=cmd|calc' })]),
+      platform: 'netease',
+    };
+    const result = compare(a, b, 'standard');
+    // 交集 A/B 两行的曲名以 = 开头，必须被前置单引号中和
+    const csv = compareToCsv(result, 'both');
+    expect(csv).toContain("'=cmd|calc");
+    expect(csv).not.toMatch(/(^|,)=cmd/m);
+  });
+});
+
+describe('compareToXlsx 分组范围（scope）', () => {
+  it('省略 scope 与显式 all 行数一致', async () => {
+    const result = scopedResult();
+    const omitted = await readCompareSheet(await compareToXlsx(result));
+    const explicit = await readCompareSheet(await compareToXlsx(result, 'all'));
+    expect(omitted?.rowCount).toBe(1 + 2 * 2 + 1 + 1);
+    expect(explicit?.rowCount).toBe(omitted?.rowCount);
+  });
+
+  it('both 工作表行数为 1 + 2*both，且来源列 A/B 交替', async () => {
+    const sheet = await readCompareSheet(await compareToXlsx(scopedResult(), 'both'));
+    expect(sheet?.rowCount).toBe(1 + 2 * 2);
+    // 第 2 列是「来源」
+    const sources = [2, 3, 4, 5].map((row) => sheet?.getRow(row).getCell(2).value);
+    expect(sources).toEqual(['A', 'B', 'A', 'B']);
+  });
+
+  it('onlyA 工作表只含表头 + onlyA 行，不混入其他组', async () => {
+    const sheet = await readCompareSheet(await compareToXlsx(scopedResult(), 'onlyA'));
+    expect(sheet?.rowCount).toBe(1 + 1);
+    expect(sheet?.getRow(1).getCell(1).value).toBe('状态');
+    expect(sheet?.getRow(2).getCell(1).value).toBe('仅A有');
+    expect(sheet?.getRow(2).getCell(4).value).toBe('仅A曲');
+  });
+
+  it('onlyB 工作表只含表头 + onlyB 行', async () => {
+    const sheet = await readCompareSheet(await compareToXlsx(scopedResult(), 'onlyB'));
+    expect(sheet?.rowCount).toBe(1 + 1);
+    expect(sheet?.getRow(2).getCell(1).value).toBe('仅B有');
+    expect(sheet?.getRow(2).getCell(4).value).toBe('仅B曲');
+  });
+
+  it('空分组只含表头（工作表仍合法）', async () => {
+    const a = makePlaylist([song({ index: 1, title: '共同曲' })]);
+    const b: Playlist = {
+      ...makePlaylist([song({ index: 1, title: '共同曲' })]),
+      platform: 'netease',
+    };
+    const result = compare(a, b, 'standard');
+    const sheet = await readCompareSheet(await compareToXlsx(result, 'onlyA'));
+    expect(sheet?.rowCount).toBe(1);
+    expect(sheet?.getRow(1).getCell(1).value).toBe('状态');
+  });
+
+  it('交集为空而独有非空时，both 工作表只含表头', async () => {
+    const a = makePlaylist([song({ index: 1, title: '仅A曲' })]);
+    const b: Playlist = {
+      ...makePlaylist([song({ index: 1, title: '仅B曲' })]),
+      platform: 'netease',
+    };
+    const result = compare(a, b, 'standard');
+    const sheet = await readCompareSheet(await compareToXlsx(result, 'both'));
+    expect(sheet?.rowCount).toBe(1);
+    expect(sheet?.getRow(1).getCell(1).value).toBe('状态');
   });
 });

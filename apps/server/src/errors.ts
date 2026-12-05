@@ -16,12 +16,20 @@ export type ErrorCode =
   | 'RATE_LIMITED' // 429 本服务对客户端的限流
   | 'TRUNCATED_RESULT' // 502 抓取数量与平台声明数量差异过大（>5%）
   | 'BAD_REQUEST' // 400 请求参数本身不合法
+  | 'MUSIC_UNAVAILABLE' // 503 当前没有可用的歌曲音源
+  | 'DOWNLOAD_EXPIRED' // 410 音频下载令牌失效
+  | 'INVALID_AUDIO' // 502 音源返回的内容不是有效音频
+  | 'ASSET_NOT_FOUND' // 404 精确歌曲缺少封面或歌词
   | 'INTERNAL_ERROR'; // 500 兜底
 
 /** 错误码 → HTTP 状态码映射 */
 const STATUS_BY_CODE: Record<ErrorCode, number> = {
   UNSUPPORTED_URL: 400,
   BAD_REQUEST: 400,
+  MUSIC_UNAVAILABLE: 503,
+  DOWNLOAD_EXPIRED: 410,
+  INVALID_AUDIO: 502,
+  ASSET_NOT_FOUND: 404,
   PLAYLIST_NOT_FOUND: 404,
   EMPTY_PLAYLIST: 422,
   UPSTREAM_RATE_LIMITED: 429,
@@ -78,6 +86,15 @@ export const emptyPlaylist = (detail?: string): AppError =>
 
 export const upstreamError = (message: string, detail?: string): AppError =>
   new AppError('UPSTREAM_ERROR', message, detail);
+
+export const musicUnavailable = (detail?: string): AppError =>
+  new AppError('MUSIC_UNAVAILABLE', '当前没有可用音源，请稍后重试或切换音源', detail);
+
+export const downloadExpired = (): AppError =>
+  new AppError('DOWNLOAD_EXPIRED', '下载链接已失效，请重新点击歌曲下载');
+
+export const invalidAudio = (detail?: string): AppError =>
+  new AppError('INVALID_AUDIO', '音源未返回有效音频，请切换音源后重试', detail);
 
 export const upstreamRateLimited = (detail?: string): AppError =>
   new AppError('UPSTREAM_RATE_LIMITED', '平台请求过于频繁，请稍后重试', detail);

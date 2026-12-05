@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import type { Song } from '@music-tool/shared';
+import type { DownloadSide, Platform, Song } from '@music-tool/shared';
+import { makeDownloadTarget } from '@music-tool/shared';
+import SongDownloadButton from './SongDownloadButton.vue';
 
 import { formatDuration, useVirtualWindow } from '@/composables/useVirtualWindow';
 
@@ -19,6 +21,9 @@ import { formatDuration, useVirtualWindow } from '@/composables/useVirtualWindow
 const props = withDefaults(
   defineProps<{
     songs: Song[];
+    platform: Platform;
+    playlistId: string;
+    side?: DownloadSide;
     /** 表格高度 px */
     height?: number;
     rowHeight?: number;
@@ -74,6 +79,7 @@ const visibleRows = computed<Array<{ song: Song; absIndex: number }>>(() => {
           <col style="width: 21%" />
           <col style="width: 23%" />
           <col style="width: 74px" />
+          <col style="width: 48px" />
         </colgroup>
 
         <thead class="sticky top-0 z-10">
@@ -83,12 +89,13 @@ const visibleRows = computed<Array<{ song: Song; absIndex: number }>>(() => {
             <th class="border-b border-outline-variant px-3 py-2 font-medium">歌手</th>
             <th class="border-b border-outline-variant px-3 py-2 font-medium">专辑</th>
             <th class="border-b border-outline-variant px-3 py-2 text-right font-medium">时长</th>
+            <th class="border-b border-outline-variant px-1 py-2 font-medium">下载</th>
           </tr>
         </thead>
 
         <tbody>
           <tr v-if="topSpacerHeight > 0" aria-hidden="true">
-            <td colspan="5" :style="{ height: `${topSpacerHeight}px`, padding: 0 }" />
+            <td colspan="6" :style="{ height: `${topSpacerHeight}px`, padding: 0 }" />
           </tr>
 
           <tr
@@ -115,14 +122,17 @@ const visibleRows = computed<Array<{ song: Song; absIndex: number }>>(() => {
             <td class="px-3 py-0 text-right font-body text-[12px] tabular-nums text-secondary">
               {{ formatDuration(row.song.duration) }}
             </td>
+            <td class="px-1 py-0 text-center">
+              <SongDownloadButton :target="makeDownloadTarget(row.song, platform, { playlistId, side })" />
+            </td>
           </tr>
 
           <tr v-if="bottomSpacerHeight > 0" aria-hidden="true">
-            <td colspan="5" :style="{ height: `${bottomSpacerHeight}px`, padding: 0 }" />
+            <td colspan="6" :style="{ height: `${bottomSpacerHeight}px`, padding: 0 }" />
           </tr>
 
           <tr v-if="songs.length === 0">
-            <td colspan="5" class="px-3 py-10 text-center text-[13px] text-secondary">暂无曲目</td>
+            <td colspan="6" class="px-3 py-10 text-center text-[13px] text-secondary">暂无曲目</td>
           </tr>
         </tbody>
       </table>

@@ -3,9 +3,8 @@ import type { Config } from 'tailwindcss';
 /**
  * Tailwind 配置（implement.md C2 / design.md 9.2）。
  *
- * ⚠️ 本文件的 `colors` / `fontFamily` / `borderRadius` 三块是**逐值复刻**
- * 自 azurekiln 主站 `app/js/tailwind/tailwind.config.js`，
- * 任何色值/字体/圆角的改动都必须先回到主站对齐，不允许自创。
+ * 颜色/字体保留既有主题；形状按 Material3 组件角色使用统一 CSS tokens。
+ * 官方依据：material-web tokens/versions/v0_192/_md-sys-shape.scss。
  *
  * 深色模式下的 surface 层级替换不在这里做（Tailwind 的固定色值无法表达），
  * 而是在 `src/styles/tokens.css` 里用 `.dark .bg-surface-container-*` 覆盖，
@@ -72,12 +71,22 @@ export default {
         body: ['Inter'],
         label: ['Inter'],
       },
-      // === 复刻自主站 tailwind.config.js: borderRadius ===
+      // MD3 shape scale: 0 / 4 / 8 / 12 / 16 / 28 / full.
       borderRadius: {
-        DEFAULT: '0.125rem',
-        lg: '0.25rem',
-        xl: '0.5rem',
-        full: '0.75rem',
+        none: 'var(--md-sys-shape-corner-none)',
+        DEFAULT: 'var(--md-sys-shape-corner-extra-small)',
+        sm: 'var(--md-sys-shape-corner-extra-small)',
+        md: 'var(--md-sys-shape-corner-small)',
+        lg: 'var(--md-sys-shape-corner-medium)',
+        xl: 'var(--md-sys-shape-corner-large)',
+        '2xl': 'var(--md-sys-shape-corner-extra-large)',
+        full: 'var(--md-sys-shape-corner-full)',
+        card: 'var(--md-sys-shape-corner-medium)',
+        button: 'var(--md-sys-shape-corner-full)',
+        field: 'var(--md-sys-shape-corner-extra-small)',
+        chip: 'var(--md-sys-shape-corner-small)',
+        dialog: 'var(--md-sys-shape-corner-extra-large)',
+        segmented: 'var(--md-sys-shape-corner-full)',
       },
     },
   },

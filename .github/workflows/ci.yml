@@ -1,0 +1,116 @@
+name: Cloud CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cloud-guard:
+    name: Require GitHub-hosted execution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require the cloud runner context
+        run: |
+          set -euo pipefail
+          test "${GITHUB_ACTIONS:-}" = true
+          test "${CI:-}" = true
+          test "${RUNNER_ENVIRONMENT:-}" = github-hosted
+          test -n "${GITHUB_RUN_ID:-}"
+          test -n "${GITHUB_SHA:-}"
+
+  verify:
+    name: Tests and type checks
+    needs: cloud-guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Install the pinned package manager and dependencies
+        run: |
+          npm install --global "$(node --input-type=module -e "import p from './package.json' with { type: 'json' }; console.log(p.packageManager)")"
+          pnpm install --frozen-lockfile
+      - name: Build shared declarations
+        run: pnpm --filter @music-tool/shared build
+      - name: Run all unit tests
+        run: pnpm test
+      - name: Check all package types
+        run: pnpm typecheck
+
+  package:
+    name: Build and verify public package
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Install the pinned package manager and dependencies
+        run: |
+          npm install --global "$(node --input-type=module -e "import p from './package.json' with { type: 'json' }; console.log(p.packageManager)")"
+          pnpm install --frozen-lockfile
+      - name: Build the public deployment package
+        run: pnpm build
+      - name: Verify the public package boundary
+        run: |
+          set -euo pipefail
+          test -f release/server/main.js
+          test -f release/server/sources/guest-host.mjs
+          test -f release/server/sources/guest-prelude.mjs
+          test -f release/shared/dist/index.js
+          test -f release/web/index.html
+          test -z "$(find release/sources -type f -print -quit)"
+          test -z "$(find release -type f \( -name '*.p12' -o -name '*.pfx' -o -name '*.jks' -o -name '*.keystore' -o -name '*.key' -o -name '.env' \) -print -quit)"
+      - name: Install deployment dependencies and check HTTP startup
+        run: |
+          set -euo pipefail
+          npm install --prefix release --omit=dev --ignore-scripts
+          HOST=127.0.0.1 PORT=18787 node release/start.mjs > "$RUNNER_TEMP/music-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18787/api/health > "$RUNNER_TEMP/health.json"; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then cat "$RUNNER_TEMP/music-server.log"; exit 1; fi
+          node --input-type=module -e "import fs from 'node:fs'; if (JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/health.json')).status !== 'ok') process.exit(1)"
+          curl --fail --silent http://127.0.0.1:18787/ | grep -q '<!doctype html>'
+      - name: Archive package and record provenance
+        run: |
+          set -euo pipefail
+          mkdir -p cloud-artifacts
+          printf 'repository=%s\nsource_sha=%s\nrun_id=%s\nsigning=unsigned-web-package\nprivate_sources=excluded\n' \
+            "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_RUN_ID" > release/BUILD_INFO.txt
+          tar -czf cloud-artifacts/music-tool-${GITHUB_SHA}.tar.gz -C release .
+          (cd cloud-artifacts && sha256sum *.tar.gz > SHA256SUMS.txt)
+          cat release/BUILD_INFO.txt >> "$GITHUB_STEP_SUMMARY"
+          cat cloud-artifacts/SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: music-tool-${{ github.sha }}
+          path: cloud-artifacts/
+          if-no-files-found: error
+          retention-days: 30

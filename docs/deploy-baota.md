@@ -25,18 +25,21 @@
 
 ```bash
 # 打包前先设置联系邮箱（构建时变量，会写进前端产物）
-VITE_CONTACT_EMAIL=you@example.com pnpm release
+VITE_CONTACT_EMAIL=you@example.com pnpm build
 ```
 
-产物在 `release/`（约 1.1 MB）：
+普通构建不含第三方音源。给自己的服务器打包并携带本地私有音源时，使用 `pnpm build:private`；仍输出到 `release/`，这个自用包不要上传公开仓库或公开 Release。也可在服务器单独保管音源，用 `SOURCES_DIR` 指向该目录。
+
+**唯一部署产物在根目录 `release/`。`apps/`、`packages/` 是源码，内部的 `dist/` 是中间产物，无需上传。**
 
 ```
 release/
-├── package.json        ← 精简版，只含 6 个运行时依赖
+├── package.json        ← 运行时依赖（含 QuickJS/WASM）
 ├── start.mjs           ← 启动入口（已固化反代部署的默认值）
 ├── server/             ← 后端编译产物
 ├── shared/             ← 共享层产物
 ├── web/                ← 前端构建产物（index.html / robots.txt / assets）
+├── sources/            ← 普通构建为空；自用构建才含私有音源
 └── 部署说明.txt        ← 给服务器上看的操作说明
 ```
 
@@ -85,6 +88,25 @@ node start.mjs
 
 两者都仍可被显式环境变量覆盖（裸跑无 Nginx 时请设 `TRUST_PROXY=0`）。
 
+`start.mjs` 还会按自身目录设置 `WEB_DIST` 和 `SOURCES_DIR`，不要求从发布目录启动。音频运行需要 `server/sources/guest-host.mjs`、`guest-prelude.mjs`、自行配置的私有脚本以及 npm 安装的 QuickJS/WASM 依赖。公开源码与普通构建不附带这些私有脚本。
+
+| 音源配置 | 默认 | 用途 |
+|---|---|---|
+| `MUSIC_ENABLED` | `true` | 设为 `0` 后关闭音频、封面和歌词下载，保留歌单及表格功能 |
+| `SOURCES_DIR` | 发布包的 `sources/` | 自定义音源资产根目录；不放入 Nginx 静态站点 |
+
+通过 `/api/music/sources` 查看兼容槽位的状态；没有配置私有脚本时显示缺失。初始化通过不保证第三方上游或每首歌曲可下载；暂停、失败和不兼容源会显示诊断信息。
+
+批量队列使用 `GET /api/music/download/:token/status` 观察传输，使用 `DELETE /api/music/download/:token` 取消。反向代理需允许 DELETE，状态接口保留 `Cache-Control: private, no-store`；不要缓存状态或歌曲资源附件。状态轮询不计入应用全局请求配额。用户浏览器需允许本站自动下载多个文件。
+
+状态接口返回实际 `transferredBytes` 和可选 `totalBytes`。解析支持 1/2/5/10/20，默认 5；下载独立支持 1/2/3/5/10/20，默认 3。后端路由、资源、独占会话、出站准入和共享附件流容量同步 20；取消单项不打断其他任务，等待计入总超时。提高并发需按内存、CPU、带宽、上游限流和浏览器连接情况选择，不能保证线性提速。前端只有全部/剩余/已完成三组，行内保留详细状态。列表按平台、精确歌曲 ID、资源类型全局去重，含已完成记录；IndexedDB 自动保存，刷新恢复后暂停待继续。JSON 导入导出最多 20 MiB/50000 项，保留音质和源观察，CSV 可筛选这些字段；不需要新增服务端数据库或目录权限，中断文件从头传输。
+
+单首解析有限重试耗尽后其他歌曲继续；单源自动解析软超时 5 秒换候选，连续不同歌曲失败两次冷却 30 秒，保留无损阶梯和总预算。状态 GET 临时超时按 1/2 秒重查原票据，最多三次，不重新领取附件；新任务暂缓，已有传输继续。耗尽后确认清理该项再继续；限流、协议异常、未领取附件或清理失败仍暂停。目录/解析请求预算 90 秒，状态/清理 15 秒。反代应保留流式传输和控制请求的连接机会，不能只靠无限延长超时。
+
+生产日志位置由宝塔 Node 项目或进程管理器配置。当前 Windows 开发实例的输出在 `D:\AppData\Local\Temp\music-tool-parallel-dev-20261019.log`，不是生产默认目录。有效票据的状态路径记为 `/api/music/download/:token/status`，附件为 `/:token`，查询参数脱敏，便于按请求阶段排查。
+
+下载区可选音频、封面、歌词或全部。封面/歌词由服务端按 QQ/网易精确 ID 获取，不依赖音源脚本解析；仍使用相同 resolve、附件、状态与取消接口。服务端需要访问原平台元数据接口与图片 CDN，不需要额外插件或部署静态图片。封面最多 10MiB、歌词最多 1MiB、待领取资源总量最多 32MiB；没有某项资源返回 `ASSET_NOT_FOUND`/404，同批后续项目继续。
+
 ### 5. 绑定域名并反向代理
 
 **网站 → 添加站点** → 填你的域名（纯静态站点即可，不需 PHP）
@@ -109,39 +131,14 @@ SSL 在 Nginx 这一层终止。
 - [ ] 粘贴一个歌单链接能识别出平台
 - [ ] 抓取 4000+ 首时**进度条在动**（若不动，见"SSE 被缓冲"）
 - [ ] 导出 CSV 成功，中文不乱码
+- [ ] 交集、仅 A、仅 B 各自 CSV / XLSX 导出正确；合并视图当前筛选范围正确
+- [ ] 同页下方能显示音源目录、下载记录；可用源能返回有效音频附件
+- [ ] 下载内容切换封面/歌词/全部后，单首和五个范围均正确入队；图片、UTF-8 LRC/TXT、中文文件名及取消状态正常
+- [ ] 总/文件进度、成功绿色/失败红色、三组计数、解析/下载最高20路正常，默认5/3；重复添加跳过已有资源，刷新恢复及JSON导入后可继续未完成项
 
 ---
 
-## 二、备选方式：从源码部署
-
-若确实需要在服务器上构建（例如要频繁改代码）：
-
-```bash
-cd /www/wwwroot/music_tool
-npm i -g pnpm      # 服务器需要 pnpm
-pnpm install
-pnpm build
-```
-
-然后 Node 项目目录填 `apps/server`，启动文件填 `start.mjs`。
-
-> ⚠️ **必须上传整个项目根目录，不能只传 `apps/`。**
-> 这是 pnpm monorepo，缺任何一项都会构建失败：
-
-| 缺什么 | 后果 |
-|---|---|
-| 根 `pnpm-workspace.yaml` | pnpm 不知道这是 monorepo，`workspace:*` 依赖直接报错 |
-| 根 `package.json` | 没有 `build` 脚本 |
-| 根 `pnpm-lock.yaml` | 依赖版本不确定 |
-| 根 `tsconfig.base.json` | 每个子包都 `extends` 它，缺了 tsc 报错 |
-| `packages/shared/` | `apps/server` 与 `apps/web` 都依赖它 |
-
-需要上传：`package.json`、`pnpm-workspace.yaml`、`pnpm-lock.yaml`、`tsconfig.base.json`、`apps/`、`packages/`
-不需要上传：`node_modules/`、`dist/`、`release/`、`.trellis/`
-
----
-
-## 三、常见问题
+## 二、常见问题
 
 ### 502 Bad Gateway
 
@@ -169,7 +166,7 @@ curl http://127.0.0.1:8787/api/health
 ls web/index.html          # release 布局
 ```
 
-若不存在，本地重新 `pnpm release` 并上传。
+若不存在，本地重新 `pnpm build` 并上传。
 若存在但仍不生效，检查启动日志里的 `webDist` 指向是否正确。
 
 ### 进度条不动，最后一次性跳出来（SSE 被缓冲）
@@ -207,17 +204,9 @@ tr '\0' '\n' < /proc/$(pgrep -f start.mjs | head -1)/environ | grep -E 'HOST|TRU
 `npm install` 可能报告 `2 moderate severity vulnerabilities`。
 这些来自 exceljs 的传递依赖，不影响本项目使用（不处理用户上传的文件）。
 
-### 关于"我能不能只传 apps/"
-
-**不能。** `apps/server` 与 `apps/web` 都依赖 `packages/shared`
-（`"@music-tool/shared": "workspace:*"`），且子包的 tsconfig 继承根的 `tsconfig.base.json`，
-pnpm 的工作区配置也在根目录。
-
-如果不想传整个 monorepo，用第一节的 `pnpm release` 方式 —— 那是专门为此准备的。
-
 ---
 
-## 四、配置项速查
+## 三、配置项速查
 
 | 变量 | 宝塔下建议值 | 默认 | 说明 |
 |---|---|---|---|
@@ -236,11 +225,11 @@ pnpm 的工作区配置也在根目录。
 
 ---
 
-## 五、更新部署
+## 四、更新部署
 
 ```bash
 # 本地
-pnpm release
+pnpm build
 
 # 上传覆盖 release/ 目录（保留 node_modules 可省一次安装）
 # 然后在宝塔 Node 项目面板点重启
@@ -255,32 +244,12 @@ npm install --omit=dev
 
 ---
 
-## 六、其他项目也这样做
-
-这个模式可以照搬到任何"Node 后端 + 前端构建产物"的项目上，要点四条：
-
-1. **让 Node 服务自己托管前端产物**（Vite/React/Vue SPA 都适用），
-   这样就是一个项目、一个端口、一个域名，不需要额外的静态站点
-
-2. **本地构建、传产物** —— 服务器上不装构建工具链，部署快且不受服务器环境影响。
-   ⚠️ 如果本地用 pnpm monorepo，打包脚本里必须把 workspace 依赖转成 `file:` 依赖：
-   直接 `cp` 到 `node_modules/` 是没用的，`npm install` 会把它当"多余包"清掉，
-   表现为启动时 `ERR_MODULE_NOT_FOUND`（本项目踩过这个坑）
-
-3. **启动脚本里显式设 `HOST=0.0.0.0` 和 `TRUST_PROXY=1`** ——
-   这两个是反代部署最容易漏、且报错现象最迷惑的配置
-
-4. **前端一律用相对路径请求 API**（如 `/api/...`）——
-   开发用 Vite proxy、生产用 Nginx 反代，代码无需区分环境
-
----
-
-## 七、上线前的必做项
+## 五、上线前的必做项
 
 1. **替换联系邮箱**（合规要求，页脚声明里必须是一个真实可达的地址）：
 
    ```bash
-   VITE_CONTACT_EMAIL=you@example.com pnpm release
+   VITE_CONTACT_EMAIL=you@example.com pnpm build
    ```
 
    > 这是**构建时**变量，改完必须重新打包并重启 Node 项目才生效。

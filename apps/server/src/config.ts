@@ -89,6 +89,10 @@ export interface ServerConfig {
    * 直接裸跑则必须关闭，否则客户端可伪造 XFF 绕过限流。
    */
   trustProxy: boolean;
+  /** 是否启用歌曲音频解析与下载（关闭时不启动音源运行进程） */
+  musicEnabled: boolean;
+  /** 音源脚本根目录；未指定时由服务按模块位置定位 */
+  musicSourcesDir: string | undefined;
 }
 
 /** 默认端口（design.md 1） */
@@ -125,5 +129,7 @@ export function loadConfig(): ServerConfig {
     rateLimitMax: intEnv('RATE_LIMIT_MAX', DEFAULT_RATE_LIMIT_MAX),
     rateLimitWindowMs: intEnv('RATE_LIMIT_WINDOW_MS', DEFAULT_RATE_LIMIT_WINDOW_MS),
     trustProxy: boolEnv('TRUST_PROXY', guessTrustProxy()),
+    musicEnabled: boolEnv('MUSIC_ENABLED', true),
+    musicSourcesDir: process.env.SOURCES_DIR?.trim() || undefined,
   };
 }

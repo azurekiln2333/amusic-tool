@@ -14,6 +14,9 @@ This directory contains guidelines for backend development. Fill in each file wi
 
 | Guide | Description | Status |
 |-------|-------------|--------|
+| [Cloud delivery](./cloud-delivery.md) | Cloud-only validation, public packaging and migration preservation | Implemented |
+| [Download and export contracts](./download-export-contracts.md) | Music runtime, persistence/export APIs and release checks | Implemented |
+| [Download timeout and throughput](./download-timeout-throughput.md) | Single-song isolation, same-token observation recovery, source cooldown, three groups and twenty-way capacity | Implemented |
 | [Directory Structure](./directory-structure.md) | Module organization and file layout | To fill |
 | [Database Guidelines](./database-guidelines.md) | ORM patterns, queries, migrations | To fill |
 | [Error Handling](./error-handling.md) | Error types, handling strategies | To fill |

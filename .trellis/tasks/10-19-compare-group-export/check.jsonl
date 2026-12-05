@@ -1,0 +1,7 @@
+{"file": ".trellis/tasks/10-19-compare-group-export/research/export-contract.md", "reason": "测试矩阵与必须保留的既有保护清单（CSV BOM、公式中和、表单 payload、交集双行），是核查判定依据"}
+{"file": ".trellis/tasks/10-19-playlist-enhancements/research/acceptance-matrix.md", "reason": "父任务 PAC1-PAC5 集成验收映射，分组表格与音频动作的组合验证及真实证据要求"}
+{"file": ".trellis/spec/backend/error-handling.md", "reason": "检查非法 scope 的 400 错误码与错误体是否符合统一规范"}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "后端质量检查项与测试要求"}
+{"file": ".trellis/spec/frontend/type-safety.md", "reason": "检查事件与 API 是否使用 shared 联合类型、无裸字面量断言"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "前端质量门：确认真实执行类型检查与手测，未虚构前端测试结果"}
+{"file": ".trellis/spec/guides/cross-layer-thinking-guide.md", "reason": "跨层边界检查：范围在各层格式一致、校验仅一处、空组不回退为全部"}

@@ -61,7 +61,7 @@ function handleSetPreference(next: ThemePreference): void {
           </p>
           <button
             type="button"
-            class="inline-flex items-center gap-1 rounded border border-outline-variant px-2 py-1 text-[11px] text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface"
+            class="inline-flex items-center gap-1 rounded-button border border-outline-variant px-2 py-1 text-[11px] text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface"
             :aria-expanded="noticeExpanded"
             @click="noticeExpanded = !noticeExpanded"
           >
@@ -73,8 +73,8 @@ function handleSetPreference(next: ThemePreference): void {
         <div v-if="noticeExpanded" class="mt-4 space-y-2.5 border-t border-outline-variant pt-4 leading-relaxed">
           <p>
             <span class="text-on-surface-variant">用途</span> ——
-            本工具仅用于个人歌单的只读比对与导出，方便核对同一张歌单在不同平台间的曲目差异。
-            不提供音乐播放、下载、分享或任何形式的音频分发。
+            本工具用于个人歌单比对、表格导出及经授权的歌曲下载。
+            请仅下载您有权获取的音频，勿用于未经授权的传播或商业用途；本工具不提供音乐播放。
           </p>
           <p>
             <span class="text-on-surface-variant">数据来源</span> ——

@@ -10,10 +10,15 @@ import { fileURLToPath } from 'node:url';
 
 import { loadConfig, type ServerConfig } from './config.js';
 import { isAppError, toErrorResponse } from './errors.js';
+import { redactMusicUrl } from './music-log.js';
 import { registerCompareRoutes } from './routes/compare.js';
+import { registerMusicRoutes, type MusicBackend } from './routes/music.js';
 import { registerPlaylistRoutes } from './routes/playlist.js';
+import { AudioDownloadService, probeAudio } from './services/audio-download.js';
+import { SongAssetService } from './services/song-assets.js';
 import { PlaylistCache } from './services/cache.js';
 import { PlaylistService } from './services/playlist.js';
+import { SourceManager } from './sources/source-manager.js';
 
 /**
  * 服务端组装（implement.md B12）。
@@ -41,6 +46,10 @@ export interface BuildServerOptions {
   cache?: PlaylistCache;
   /** 覆盖配置（测试用；不传则读环境变量） */
   config?: Partial<ServerConfig>;
+  /** Injectable music services keep route tests independent of live sources. */
+  music?: MusicBackend;
+  downloads?: AudioDownloadService;
+  assets?: SongAssetService;
 }
 
 /** 组装 Fastify 实例（不监听端口，便于测试用 `app.inject`） */
@@ -48,7 +57,16 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
   const config: ServerConfig = { ...loadConfig(), ...options.config };
 
   const app = Fastify({
-    logger: options.logger ?? true,
+    logger: options.logger === false ? false : {
+      serializers: {
+        req: (request) => ({
+          method: request.method,
+          url: redactMusicUrl(request.url),
+          hostname: request.hostname,
+          remoteAddress: request.ip,
+        }),
+      },
+    },
     // 3.3MB 响应无需 bodyLimit 调整（那是请求方向的限制），但要放开超时
     requestTimeout: REQUEST_TIMEOUT_MS,
     // 关闭默认的 4s 连接超时
@@ -59,7 +77,7 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
 
   await app.register(cors, {
     origin: true,
-    methods: ['GET', 'POST', 'OPTIONS'],
+    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
     // 前端需要读取导出的文件名（filename*）与 SSE，因此暴露必要的头
     exposedHeaders: ['Content-Disposition'],
   });
@@ -100,20 +118,22 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
    */
   app.setErrorHandler((error, request, reply) => {
     const { statusCode, body } = toErrorResponse(error);
+    const musicRequest = request.url.startsWith('/api/music/');
+    const safeUrl = redactMusicUrl(request.url);
 
     if (statusCode >= 500) {
       // 5xx 记 error（带 detail 便于排查上游接口变更）
       request.log.error(
         {
           code: body.error.code,
-          detail: isAppError(error) ? error.detail : undefined,
-          cause: error instanceof Error ? error.stack : String(error),
-          url: request.url,
+          detail: !musicRequest && isAppError(error) ? error.detail : undefined,
+          cause: musicRequest ? undefined : error instanceof Error ? error.stack : String(error),
+          url: safeUrl,
         },
         '请求处理失败',
       );
     } else {
-      request.log.warn({ code: body.error.code, url: request.url }, '请求被拒绝');
+      request.log.warn({ code: body.error.code, url: safeUrl }, '请求被拒绝');
     }
 
     void reply.status(statusCode).send(body);
@@ -134,7 +154,7 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
 
     // 静态资源 404 不回退成 HTML（否则会出现「图片变网页」）
     const message = isApi
-      ? `接口不存在：${request.method} ${request.url}`
+      ? `接口不存在：${request.method} ${redactMusicUrl(request.url)}`
       : '资源不存在';
     void reply.status(404).send({ error: { code: 'NOT_FOUND', message } });
   });
@@ -144,6 +164,23 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
 
   await registerPlaylistRoutes(app, { service });
   await registerCompareRoutes(app, { service });
+
+  const music = options.music ?? new SourceManager({
+    enabled: config.musicEnabled,
+    sourcesDir: config.musicSourcesDir,
+    inspect: (input) => probeAudio({
+      url: input.url,
+      ...(input.headers ? { headers: input.headers } : {}),
+      sourceId: 'probe', requestedQuality: '128k',
+    }, { ...(input.signal ? { signal: input.signal } : {}), ...(input.expectedDuration ? { expectedDuration: input.expectedDuration } : {}) }),
+  });
+  const downloads = options.downloads ?? new AudioDownloadService();
+  const assets = options.assets ?? new SongAssetService();
+  app.addHook('onClose', async () => {
+    downloads.close();
+    await music.close();
+  });
+  await registerMusicRoutes(app, { backend: music, downloads, assets, enabled: config.musicEnabled });
 
   // 单端口部署：若存在前端构建产物，则由本服务一并托管
   if (webDist !== null) {

@@ -1,0 +1,29 @@
+{
+  "id": "playlist-enhancements",
+  "name": "playlist-enhancements",
+  "title": "歌单工具增强：音源下载与分组导出",
+  "description": "统筹同页无损优先歌曲下载，以及交集、仅A、仅B的CSV/XLSX独立导出；使用Herdr中的多个Pi并行分工。",
+  "status": "in_progress",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "lichengyu",
+  "assignee": "lichengyu",
+  "createdAt": "2026-10-19",
+  "completedAt": null,
+  "branch": "feat/music-download-group-export",
+  "base_branch": "master",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [
+    "10-19-music-source-download",
+    "10-19-compare-group-export"
+  ],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {}
+}

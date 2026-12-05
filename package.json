@@ -7,8 +7,9 @@
   "packageManager": "pnpm@11.8.0",
   "scripts": {
     "dev": "pnpm -r --parallel --filter ./apps/* dev",
-    "build": "pnpm -r build",
-    "release": "node scripts/package-release.mjs",
+    "build": "node scripts/package-release.mjs",
+    "build:private": "node scripts/package-release.mjs --with-sources",
+    "release": "pnpm build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck"
   },
