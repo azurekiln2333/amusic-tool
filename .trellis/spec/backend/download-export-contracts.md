@@ -65,7 +65,7 @@ Platform resources are independent of source initialization/audio resolution. Fe
 
 Resource work has30s total/10s request budgets and at most twenty concurrent resolves. The common route admits twenty across all kinds, rejects21 with503. Metadata/lyrics limit1MiB, covers10MiB; accumulate the complete stream and reject excess or length mismatch. Initial NetEase covers require credential-free HTTPS music.126.net/subdomains; redirects use shared public-address/DNS-pinning guards, without a per-hop CDN allowlist contract. Return no upstream URLs/headers. Pending buffers share32MiB/256 tickets; claim/cancel/prune release accounting, terminal entries retain no bytes. Route preClose closes assets; server onClose closes downloads/sources.
 
-`MUSIC_ENABLED=0` disables audio, cover and lyrics work while preserving playlist/export APIs. `SOURCES_DIR` selects server-only assets. Release copies all 16 original scripts, guest `.mjs` files and QuickJS/WASM production dependencies, plus the compiled song-assets service. Resource lookup must work outside the source cwd. Logs redact ticket paths and never emit signed upstream URLs or source diagnostics verbatim.
+`MUSIC_ENABLED=0` disables audio, cover and lyrics work while preserving playlist/export APIs. `SOURCES_DIR` selects server-only assets. Only the private `build:private` package copies the 16 original scripts; public cloud packages leave `sources/` empty. Both package modes include guest `.mjs` files and the compiled song-assets service; cloud packaging installs QuickJS/WASM production dependencies. Resource lookup must work outside the source cwd. Logs redact ticket paths and never emit signed upstream URLs or source diagnostics verbatim.
 
 ## 4. Validation and error matrix
 

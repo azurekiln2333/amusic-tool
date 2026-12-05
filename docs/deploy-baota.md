@@ -17,18 +17,15 @@
 
 ---
 
-## 一、推荐方式：本地打包 + 传产物
+## 一、推荐方式：获取云端部署包
 
 服务器上**不需要 pnpm、不需要构建工具链**，也就不会因为服务器少装一个编译工具而卡住。
 
-### 1. 本地打包
+### 1. 获取 GitHub Actions 产物
 
-```bash
-# 打包前先设置联系邮箱（构建时变量，会写进前端产物）
-VITE_CONTACT_EMAIL=you@example.com pnpm build
-```
+在部署服务器获取成功运行的产物，核对 `SHA256SUMS.txt` 和 `BUILD_INFO.txt`，解压 tar.gz 中的 `release/`。开发电脑不安装依赖、不构建、不下载产物；云构建规则见 [开发与交付说明](development.md)。联系邮箱 `VITE_CONTACT_EMAIL` 是构建时变量，需要在云端构建步骤设置后重新运行工作流。
 
-普通构建不含第三方音源。给自己的服务器打包并携带本地私有音源时，使用 `pnpm build:private`；仍输出到 `release/`，这个自用包不要上传公开仓库或公开 Release。也可在服务器单独保管音源，用 `SOURCES_DIR` 指向该目录。
+公开构建不含第三方音源。在服务器单独保管私有音源，用 `SOURCES_DIR` 指向该目录；不要上传公开仓库、公开 Release 或工作流产物。
 
 **唯一部署产物在根目录 `release/`。`apps/`、`packages/` 是源码，内部的 `dist/` 是中间产物，无需上传。**
 
@@ -48,7 +45,7 @@ release/
 把**整个 `release/` 目录**上传到服务器，例如 `/www/wwwroot/music-tool`。
 不需要上传源码。
 
-### 3. 装依赖并本地验证
+### 3. 在部署服务器安装运行依赖并启动
 
 ```bash
 cd /www/wwwroot/music-tool

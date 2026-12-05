@@ -22,7 +22,7 @@ On first use, initialize your identity:
 python ./.trellis/scripts/init_developer.py <your-name>
 ```
 
-Creates `.trellis/.developer` (gitignored) + `.trellis/workspace/<your-name>/`.
+Creates `.trellis/.developer` (versioned in this repository) + `.trellis/workspace/<your-name>/`. Machine-local identity overrides belong under the ignored `.trellis/local/` directory.
 
 ### Spec System
 

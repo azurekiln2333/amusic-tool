@@ -37,35 +37,22 @@ music_tool/
 
 ## 快速开始
 
-```bash
-pnpm install
-
-# 开发（前后端并行；前端 :5173 通过 proxy 访问 :8787）
-pnpm dev
-
-# 单独跑
-pnpm -F @music-tool/server dev
-pnpm -F @music-tool/web dev
-```
+使用 GitHub Actions 成功运行生成的部署包，在服务器解压后启动。维护者的构建、测试和开发规则见 [开发与交付说明](docs/development.md)；开发电脑不安装依赖、不运行构建或测试。
 
 ## 生产部署
 
 **部署产物只有根目录的 `release/`，上传这个目录的全部内容即可。**
 `apps/`、`packages/` 是源码，里面的 `dist/` 是构建中间产物，无需选择或上传。
-根目录执行 `pnpm build` 会完成全部编译和发布组装；原来的 `pnpm release` 是同一流程的兼容入口。
-普通构建不包含私有音源。给自己的服务器打包含音源的运行包时，显式执行 `pnpm build:private`，仍输出到同一个 `release/`；此自用包不能作为公开 Release 上传。
+GitHub Actions 完成全部编译和发布组装，产物保留在云端，由部署服务器获取。
+公开构建不包含私有音源；在自己的服务器单独保管音源，并用 `SOURCES_DIR` 指向该目录。
 
 ### 宝塔面板部署（推荐）
 
 **只需要添加一个 Node 项目 + 绑定一个域名，不需要再开 PHP 静态项目。**
 
-**第一步：本地打包**
+**第一步：获取云端部署包**
 
-```bash
-pnpm build
-```
-
-这会把程序构建产物组装到 `release/` 目录：
+在部署服务器获取 GitHub Actions 成功运行的产物，核对随包的 `SHA256SUMS.txt` 和 `BUILD_INFO.txt`，解压其中的 tar.gz。包中 `release/` 目录包含：
 
 ```
 release/
@@ -88,7 +75,7 @@ release/
 ```bash
 cd /www/wwwroot/music-tool
 npm install --omit=dev
-node start.mjs          # 本地验证一下能跑
+node start.mjs          # 在部署服务器启动
 ```
 
 宝塔里添加 Node 项目：
@@ -225,10 +212,7 @@ node start.mjs          # 本地验证一下能跑
 
 ## 测试
 
-```bash
-pnpm test          # shared / server 全部测试
-pnpm typecheck     # 全量类型检查
-```
+测试和类型检查由 GitHub Actions 执行，结果与源码提交对应。查看方式见 [开发与交付说明](docs/development.md)。
 
 ## 部署与合规
 

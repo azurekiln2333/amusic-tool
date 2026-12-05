@@ -21,7 +21,7 @@ Git history contains no music-sources/, release/, app/package dist/, or node_mod
 | --- | ---: | ---: | --- |
 | music-sources/ scripts | 16 | 1417242 | Copy privately to the same relative path in the new checkout; retain Git ignore |
 | Download task raw research | 140 | 813431 | Copy privately; preserve smoke scripts, original reports and observations |
-| Cursor/Trae/ZCode portable configuration | 154 | See final manifest | Copy privately because these platforms are outside the requested public scaffolding set |
+| Cursor/Trae/ZCode portable configuration | 157 | See final manifest | Copy privately because these platforms are outside the requested public scaffolding set |
 
 Private-source publication exclusions were already present before migration. This audit makes no new licensing determination. The original task notes/specs/journals remain publicly versioned; raw local research is preserved separately and final migration notes identify its coverage.
 
